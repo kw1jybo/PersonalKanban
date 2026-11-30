@@ -88,36 +88,44 @@ points at it). Other packages may import only what `index.ts` re-exports.
 
 ## apps/api
 
-| File                     | Purpose                                                                     |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `package.json`           | Package manifest and the `dev`, `start` and `test` scripts                  |
-| `tsconfig.json`          | Extends the base config; includes `src` and Node types                      |
-| `src/main.ts`            | Starts the server: reads the environment, builds the server, listens        |
-| `src/env.ts`             | Validates `HOST`, `PORT` and `LOG_LEVEL` with zod                           |
-| `src/server.ts`          | Builds the Fastify app: a `/health` route and tRPC mounted at `/trpc`       |
-| `src/router.ts`          | Defines the `hello.greet` procedure and exports the `AppRouter` type        |
-| `src/trpc.ts`            | tRPC setup, plus middleware that converts domain errors to tRPC error codes |
-| `src/context.ts`         | The type of per-request data (`userId`, always undefined until auth exists) |
-| `src/fastify-context.ts` | Creates that context for each request                                       |
-| `src/errors.ts`          | Maps each `DomainError` code to a tRPC code, ending in `assertNever`        |
-| `src/index.ts`           | Type-only export of `AppRouter`, which the web app imports                  |
-| `src/errors.test.ts`     | Tests for the error mapping                                                 |
-| `src/server.test.ts`     | Tests for the server                                                        |
+| File                           | Purpose                                                                                                                                  |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                 | Package manifest and the `dev`, `start` and `test` scripts                                                                               |
+| `tsconfig.json`                | Extends the base config; includes `src` and Node types                                                                                   |
+| `src/main.ts`                  | Starts the server: reads the environment, builds the server, listens                                                                     |
+| `src/env.ts`                   | Validates `HOST`, `PORT` and `LOG_LEVEL` with zod                                                                                        |
+| `src/server.ts`                | Builds the Fastify app: a `/health` route and tRPC mounted at `/trpc`; takes an optional work-item service so tests can supply their own |
+| `src/composition.ts`           | The composition root: builds the real work-item service (in-memory repository, real clock, real id generator)                            |
+| `src/router.ts`                | Mounts the `hello` and `workItem` routers and exports the `AppRouter` type                                                               |
+| `src/work-item-router.ts`      | The `workItem` router: `board` (query) and `create` (mutation), each a one-line call into the service                                    |
+| `src/trpc.ts`                  | tRPC setup, plus middleware that converts domain errors to tRPC error codes                                                              |
+| `src/context.ts`               | The type of per-request data: `userId` (always undefined until auth exists) and the `workItems` service                                  |
+| `src/fastify-context.ts`       | `makeCreateContext(workItems)`: returns the function that builds that context for each request                                           |
+| `src/errors.ts`                | Maps each `DomainError` code to a tRPC code, ending in `assertNever`                                                                     |
+| `src/index.ts`                 | Type-only export of `AppRouter`, which the web app imports                                                                               |
+| `src/errors.test.ts`           | Tests for the error mapping                                                                                                              |
+| `src/server.test.ts`           | Tests for the server                                                                                                                     |
+| `src/work-item-router.test.ts` | Tests for `workItem.board` and `workItem.create` through a real server, one fresh server per test                                        |
 
 Note: `packages/core/src/errors.ts` defines the error classes; `apps/api/src/errors.ts` converts them to
 transport codes. They are different files with different jobs.
 
 ## apps/web
 
-| File             | Purpose                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------- |
-| `package.json`   | Package manifest and the `dev`, `build` and `typecheck` scripts                     |
-| `tsconfig.json`  | Extends the base config; adds DOM types and JSX; includes `src` and the Vite config |
-| `index.html`     | The page shell; loads `src/main.tsx`                                                |
-| `vite.config.ts` | Dev server settings, including the `/trpc` proxy to the API on port 3000            |
-| `src/main.tsx`   | Starts React and sets up the query and tRPC providers                               |
-| `src/trpc.ts`    | Creates the typed tRPC client from `AppRouter`                                      |
-| `src/App.tsx`    | The only screen so far: a form that calls `hello.greet`                             |
+| File                              | Purpose                                                                                       |
+| --------------------------------- | --------------------------------------------------------------------------------------------- |
+| `package.json`                    | Package manifest and the `dev`, `build`, `typecheck` and `test` scripts                       |
+| `tsconfig.json`                   | Extends the base config; adds DOM types and JSX; includes `src` and the Vite config           |
+| `index.html`                      | The page shell; loads `src/main.tsx`                                                          |
+| `vite.config.ts`                  | Dev server settings, including the `/trpc` proxy to the API on port 3000                      |
+| `src/main.tsx`                    | Starts React and sets up the query and tRPC providers                                         |
+| `src/trpc.ts`                     | Creates the typed tRPC client from `AppRouter`                                                |
+| `src/App.tsx`                     | The only screen: the add-item form above the board                                            |
+| `src/Board.tsx`                   | Loads `workItem.board` and shows one column per state, each card as `PK-n` and the title      |
+| `src/AddItemForm.tsx`             | Title input and column select; checks them, calls `workItem.create`, then refreshes the board |
+| `src/column-labels.ts`            | The display name for each state; a `Record` over every state, so a new state needs a label    |
+| `src/parse-add-item-form.ts`      | Turns the form's raw strings into a `CreateWorkItemInput` or one friendly message             |
+| `src/parse-add-item-form.test.ts` | Tests for that function (plain Vitest; the components have no tests yet)                      |
 
 ## Keeping this file current
 

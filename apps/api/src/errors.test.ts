@@ -3,6 +3,7 @@ import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
 import { toTRPCCode } from './errors';
 import { createCallerFactory, publicProcedure, router } from './trpc';
+import { createWorkItemServiceForApp } from './composition';
 
 describe('toTRPCCode', () => {
   it('maps every domain error to a tRPC code', () => {
@@ -21,7 +22,10 @@ describe('domain error middleware', () => {
       throw new Error('unexpected');
     }),
   });
-  const caller = createCallerFactory(testRouter)({ userId: undefined });
+  const caller = createCallerFactory(testRouter)({
+    userId: undefined,
+    workItems: createWorkItemServiceForApp(),
+  });
 
   it('turns a DomainError into the matching TRPCError', async () => {
     const error = await caller.missing().catch((e: unknown) => e);

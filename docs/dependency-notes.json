@@ -21,7 +21,7 @@
     "typescript": "Compiler used for type checking only (noEmit). Pinned below 6.1 because typescript-eslint does not yet support 7.0.",
     "typescript-eslint": "TypeScript parser and rules for ESLint.",
     "vite": "Dev server and bundler for the web app.",
-    "vitest": "Test runner for the API and the packages.",
+    "vitest": "Test runner for the API, the web app's plain functions and the packages.",
     "zod": "Runtime schemas; the TypeScript types are inferred from them."
   },
   "env": {
