@@ -1,15 +1,7 @@
-import { WorkItemStateSchema, type WorkItemState } from '@personalkanban/shared';
+import { WorkItemStateSchema } from '@personalkanban/shared';
 import { useQuery } from '@tanstack/react-query';
+import { COLUMN_LABELS } from './column-labels';
 import { useTRPC } from './trpc';
-
-// A Record keyed by every state: adding a sixth state fails to compile until it has a label.
-const COLUMN_LABELS: Record<WorkItemState, string> = {
-  backlog: 'Backlog',
-  todo: 'To do',
-  in_progress: 'In progress',
-  blocked: 'Blocked',
-  done: 'Done',
-};
 
 export function Board() {
   const trpc = useTRPC();

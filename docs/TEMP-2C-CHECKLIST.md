@@ -64,16 +64,16 @@ Branch: `Stage2c`, cut from `master`. No new dependencies, so no `ENVIRONMENT.md
   - Column headings from a `Record<WorkItemState, string>`: adding a sixth state then fails to compile until it has
     a label (the same trick as `Board`).
   - A card shows `PK-{boardNumber}` and the title. Remember `restrict-template-expressions`: `String(n)`.
-- [ ] **`src/AddItemForm.tsx`:** title input, state select, submit button.
+- [x] **`src/AddItemForm.tsx`:** title input, state select, submit button.
   - Validate with `CreateWorkItemInputSchema.safeParse`, as the greeting form did. Show the problem if it fails.
   - The select gives a `string`. Turn it into a `WorkItemState` with `WorkItemStateSchema.safeParse`, not `as`.
   - `useMutation(trpc.workItem.create.mutationOptions({ onSuccess }))`. On success, refresh the board with
     `queryClient.invalidateQueries(trpc.workItem.board.queryFilter())` and clear the title.
   - Disable the button while the mutation is pending, and show a mutation error if one comes back.
-- [ ] **`src/App.tsx`:** replace the greeting form with the form and the board.
-- [ ] There is no web test setup (adding one means new dependencies). Check by hand: `pnpm dev`, then add items to
-      different columns, add two to one column and check the order, try a blank title, refresh the page and
-      see that the items are gone (in-memory), restart the API and see the same.
+- [x] **`src/App.tsx`:** replace the greeting form with the form and the board.
+- [x] Web has Vitest for plain functions only (`parseAddItemForm`); components have no tests (needs jsdom and
+      Testing Library). Checked by hand: items in different columns, two in one column in order, a blank title,
+      page refresh keeps the items (they live in the API's memory), restarting the API empties the board.
 - [ ] `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm build` (web) pass
 
 ## Docs
