@@ -65,7 +65,7 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `typescript` | ~6.0.3 | root | Compiler used for type checking only (noEmit). Pinned below 6.1 because typescript-eslint does not yet support 7.0. |
 | `typescript-eslint` | ^8.71.1 | root | TypeScript parser and rules for ESLint. |
 | `vite` | ^8.3.3 | apps/web | Dev server and bundler for the web app. |
-| `vitest` | ^5.0.3 | apps/api, packages/core, packages/shared | Test runner for the API and the packages. |
+| `vitest` | ^5.0.3 | apps/api, apps/web, packages/core, packages/shared | Test runner for the API, the web app's plain functions and the packages. |
 
 ### Environment variables
 
