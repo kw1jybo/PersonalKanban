@@ -3,6 +3,11 @@
 This follows one click of the **Greet** button from the browser to the server and back, and shows which file
 does what at each step. For a per-file reference see `docs/FILES.md`.
 
+> **Note:** slice 2c replaced the greeting screen with the board, so `App.tsx` no longer has the Greet form.
+> The `hello.greet` procedure and its tests are still there, and this walkthrough (and the "greeting example"
+> sections below) describe how it was wired. The current screen, and the idea of a service reaching a handler
+> through the context, are covered in "A second request: adding an item" near the end.
+
 ## The four pieces
 
 | Folder            | Job                                                            | C# equivalent             |
@@ -186,6 +191,79 @@ change, and making a new field optional means nothing else has to change at all.
 | Message code placed in the schema file   | Red squiggles on `input` in `packages/shared` | The schema describes a shape; `greet()` in `core` builds the text        |
 | `` `${input.greeting, input.name}!` ``   | Message was `Ada!` instead of `Hello, Ada!`   | A comma inside one `${ }` keeps only the last value; use one `${ }` each |
 | Existing tests expecting only `{ name }` | Failures in `shared` and `api` tests          | The default now appears in parsed data; update the expected values       |
+
+## A second request: adding an item (`workItem.create`)
+
+Same road as the greeting, with two new ideas: a **mutation** (it changes data) and a **service** that the
+handler reaches through the context.
+
+```
+ BROWSER
+ apps/web/src/AddItemForm.tsx
+   user types "Write docs", picks "To do", presses Add
+   parseAddItemForm({ title, state })       --> apps/web/src/parse-add-item-form.ts
+     CreateWorkItemInputSchema.safeParse        <-- packages/shared (the schema the server uses)
+        |
+   useMutation(trpc.workItem.create) sends
+   POST /trpc/workItem.create   body {"title":"Write docs","notes":"","state":"todo"}
+        |
+ Vite proxy  /trpc  -->  http://127.0.0.1:3000
+        v
+                                    apps/api/src/server.ts  -->  router.ts  -->  work-item-router.ts
+                                      1. .input(CreateWorkItemInputSchema)   <-- packages/shared
+                                         validates; trims the title; fills in the defaults
+                                      2. ctx.workItems.createWorkItem(input)  --> packages/core
+                                           work-item-service.ts picks the position (end of the column),
+                                           the next board number, an id and the timestamps, then saves
+                                           through the repository
+                                      3. .output(WorkItemSchema)             <-- packages/shared
+        <-----------------------------------+
+ AddItemForm.tsx   onSuccess: clear the title, then invalidateQueries(workItem.board)
+ Board.tsx         refetches workItem.board, and the new card appears in its column
+```
+
+### Query or mutation
+
+| Procedure         | Kind     | HTTP                                  | In the web app                     |
+| ----------------- | -------- | ------------------------------------- | ---------------------------------- |
+| `workItem.board`  | query    | `GET /trpc/workItem.board`            | `useQuery` in `Board.tsx`          |
+| `workItem.create` | mutation | `POST /trpc/workItem.create` + a body | `useMutation` in `AddItemForm.tsx` |
+
+A query reads and may be repeated freely. A mutation changes data, so it is sent as a `POST` with the input as
+the JSON body. The browser refreshes the board by marking the cached `workItem.board` result stale
+(`invalidateQueries`), which makes `useQuery` fetch it again.
+
+### How the service reaches the handler
+
+The handler is one line, `ctx.workItems.createWorkItem(input)`. The service comes from the **context**, the same
+per-request object that already carried `userId`:
+
+1. `apps/api/src/composition.ts` builds the one real service: the in-memory repository, the real clock and a
+   `randomUUID` id generator. It is the only place that knows the real implementations, like the service
+   registrations in `Program.cs`.
+2. `buildServer` in `server.ts` calls it (or takes a service from the test that is building the server) and gives
+   it to `makeCreateContext` in `fastify-context.ts`.
+3. `makeCreateContext(workItems)` returns the function Fastify calls for each request. That inner function builds
+   `{ userId, workItems }`, so every request sees the same service.
+
+A module-level singleton would be simpler to write, but every test would share one store and nothing could swap
+it. With this shape each `buildServer` call gets a fresh, empty store, which is why every API test starts with an
+empty board.
+
+### Where the data lives
+
+In the API process's memory, so for now:
+
+- a page refresh keeps the items, because the browser asks the API again;
+- restarting the API empties the board.
+
+Milestone 3 replaces the in-memory repository with SQLite behind the same interface and the same contract tests.
+
+### Why the form is checked twice
+
+`parseAddItemForm` runs the shared schema in the browser so the user gets a friendly message at once ("Enter a
+title"). The server runs the same schema again, because anything arriving over the network can be wrong or
+hostile. It is one schema, so the two checks cannot drift apart.
 
 ## Running it
 

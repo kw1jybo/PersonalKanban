@@ -13,20 +13,23 @@ request travels through the code today.
 
 ## Decisions
 
-| Topic                 | Decision                                                                                 | Status   |
-| --------------------- | ---------------------------------------------------------------------------------------- | -------- |
-| States                | `backlog`, `todo`, `in_progress`, `blocked`, `done`                                      | Decided  |
-| Moving items          | Free movement between any states                                                         | Decided  |
-| Columns               | Fixed, one per state                                                                     | Decided  |
-| Archive               | Not on the main board. Lives on its own page or tab                                      | Decided  |
-| Delete                | A real delete exists, separate from archive                                              | Decided  |
-| Users                 | One user for now                                                                         | Decided  |
-| Archived is a...      | Flag (`archivedAt`), not a fifth state, so an item keeps its state while archived        | Proposed |
-| Where delete is       | From the Archive page only, so a stray click cannot destroy an active item               | Proposed |
-| Order inside a column | An integer `position`; a move names the target state and index                           | Proposed |
-| Archived items        | Read-only. Only restore and delete work on them                                          | Proposed |
-| Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. Lookup by it comes later | Decided  |
-| Titles                | Not unique. The `boardNumber` is how a person points at an item                          | Decided  |
+| Topic                 | Decision                                                                                                                                     | Status   |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| States                | `backlog`, `todo`, `in_progress`, `blocked`, `done`                                                                                          | Decided  |
+| Moving items          | Free movement between any states                                                                                                             | Decided  |
+| Columns               | Fixed, one per state                                                                                                                         | Decided  |
+| Archive               | Not on the main board. Lives on its own page or tab                                                                                          | Decided  |
+| Delete                | A real delete exists, separate from archive                                                                                                  | Decided  |
+| Users                 | One user for now                                                                                                                             | Decided  |
+| Archived is a...      | Flag (`archivedAt`), not a fifth state, so an item keeps its state while archived                                                            | Proposed |
+| Where delete is       | From the Archive page only, so a stray click cannot destroy an active item                                                                   | Proposed |
+| Order inside a column | An integer `position`; a move names the target state and index                                                                               | Proposed |
+| Archived items        | Read-only. Only restore and delete work on them                                                                                              | Proposed |
+| Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. Lookup by it comes later                                                     | Decided  |
+| Titles                | Not unique. The `boardNumber` is how a person points at an item                                                                              | Decided  |
+| Reaching the service  | Through the tRPC context (`ctx.workItems`). `apps/api/src/composition.ts` builds the real one; `buildServer` takes an optional one for tests | Decided  |
+| Where data lives (M2) | In the API's memory, one store per `buildServer` call. A page refresh keeps items; an API restart empties the board                          | Decided  |
+| Position on create    | The server puts a new item at the end of its column. The client cannot choose a position; `move` (2d) does that                              | Decided  |
 
 ## Data objects (`packages/shared`)
 
@@ -113,7 +116,7 @@ A `workItem` router beside `hello`. Each procedure uses the shared schemas for `
 
 ## UI (`apps/web`)
 
-- **Board page:** a column per state, one card per item showing the title, with a form to add an item and controls
+- **Board page:** a column per state, one card per item showing `PK-n` and the title, with a form to add an item and controls
   to edit, move and archive.
 - **Archive page:** the archived items, each with Restore and Delete.
 - The two pages start as tabs held in component state. A router can come later if each page needs its own URL.

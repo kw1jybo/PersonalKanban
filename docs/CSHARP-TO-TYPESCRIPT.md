@@ -4,17 +4,19 @@ A reference for reading this codebase with C# habits. It maps the pieces this pr
 
 ## The translation table
 
-| C# habit                                 | TypeScript equivalent in this project                                                 |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| Entity or DTO class                      | A zod schema, with the type inferred by `z.infer`. The data is a plain object         |
-| Record `with` expression                 | Object spread: `{ ...item, archivedAt: ... }`                                         |
-| Service class with constructor injection | A factory function, `createWorkItemService(deps)`. A class would work too             |
-| Interface plus implementing class        | `interface WorkItemRepository` plus `class InMemoryWorkItemRepository implements ...` |
-| DI container                             | None. You pass `deps` by hand at the composition root (`apps/api`, from slice 2c)     |
-| `Func<T>` or delegate                    | A plain function type: `type Clock = () => Date`                                      |
-| Strongly typed ID (`record struct`)      | A branded string, `WorkItemId`, minted through `WorkItemIdSchema.parse`               |
-| Exception subclasses                     | `DomainError` subclasses (these are classes, as in C#)                                |
-| Unit test class with `[SetUp]`           | `describe` plus `beforeEach`                                                          |
+| C# habit                                 | TypeScript equivalent in this project                                                  |
+| ---------------------------------------- | -------------------------------------------------------------------------------------- |
+| Entity or DTO class                      | A zod schema, with the type inferred by `z.infer`. The data is a plain object          |
+| Record `with` expression                 | Object spread: `{ ...item, archivedAt: ... }`                                          |
+| Service class with constructor injection | A factory function, `createWorkItemService(deps)`. A class would work too              |
+| Interface plus implementing class        | `interface WorkItemRepository` plus `class InMemoryWorkItemRepository implements ...`  |
+| DI container                             | None. You pass `deps` by hand at the composition root, `apps/api/src/composition.ts`   |
+| `Program.cs` registering a singleton     | `composition.ts` builds the one service; `makeCreateContext` hands it to every request |
+| `HttpContext.RequestServices`            | The tRPC context: handlers read `ctx.workItems`                                        |
+| `Func<T>` or delegate                    | A plain function type: `type Clock = () => Date`                                       |
+| Strongly typed ID (`record struct`)      | A branded string, `WorkItemId`, minted through `WorkItemIdSchema.parse`                |
+| Exception subclasses                     | `DomainError` subclasses (these are classes, as in C#)                                 |
+| Unit test class with `[SetUp]`           | `describe` plus `beforeEach`                                                           |
 
 ## Two shifts that explain most of it
 
