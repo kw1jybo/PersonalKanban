@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { assertNever, GreetInputSchema } from './index';
+import { assertNever, GreetInputSchema } from '../src/index';
 
 describe('GreetInputSchema', () => {
   it('trims the name and applies the default greeting', () => {

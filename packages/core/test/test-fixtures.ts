@@ -5,10 +5,10 @@ import {
   type WorkItem,
   type WorkItemState,
 } from '@personalkanban/shared';
-import type { Clock, IdGenerator } from './deps';
-import { InMemoryWorkItemRepository } from './in-memory-work-item-repository';
-import type { WorkItemRepository } from './work-item-repository';
-import { createWorkItemService, type WorkItemService } from './work-item-service';
+import type { Clock, IdGenerator } from '../src/deps';
+import { InMemoryWorkItemRepository } from '../src/in-memory-work-item-repository';
+import type { WorkItemRepository } from '../src/work-item-repository';
+import { createWorkItemService, type WorkItemService } from '../src/work-item-service';
 
 export const FIXED_CLOCK_DATE = () => new Date('2026-01-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();

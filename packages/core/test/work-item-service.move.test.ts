@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { WorkItemService } from './work-item-service';
+import type { WorkItemService } from '../src/work-item-service';
 import * as th from './test-fixtures';
 import { WorkItemIdSchema, type Board, type WorkItem } from '@personalkanban/shared';
-import { NotFoundError } from './errors';
+import { NotFoundError } from '../src/errors';
 
 describe('WorkItemService - move', () => {
   let service: WorkItemService;

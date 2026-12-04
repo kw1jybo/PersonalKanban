@@ -1,6 +1,6 @@
 import { UserIdSchema } from '@personalkanban/shared';
 import { describe, expect, it } from 'vitest';
-import { greet } from './index';
+import { greet } from '../src/index';
 
 const fixedClock = () => new Date('2026-01-02T03:04:05.000Z');
 

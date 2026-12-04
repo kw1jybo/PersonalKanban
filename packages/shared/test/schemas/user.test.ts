@@ -1,5 +1,5 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
-import { UserIdSchema, type WorkItemId, type UserId } from '../index';
+import { UserIdSchema, type WorkItemId, type UserId } from '../../src/index';
 
 describe('UserIdSchema', () => {
   it('rejects empty ids', () => {

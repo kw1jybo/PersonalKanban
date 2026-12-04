@@ -1,7 +1,7 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { WorkItemIdSchema, type WorkItem, type WorkItemId } from '@personalkanban/shared';
 import * as th from './test-fixtures';
-import type { WorkItemRepository } from './work-item-repository';
+import type { WorkItemRepository } from '../src/work-item-repository';
 
 const ARCHIVED_AT = '2026-01-03T00:00:00.000Z';
 

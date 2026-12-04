@@ -1,6 +1,6 @@
 import { TITLE_MAX_LENGTH, WorkItemStateSchema } from '@personalkanban/shared';
 import { describe, expect, it } from 'vitest';
-import { parseAddItemForm } from './parse-add-item-form';
+import { parseAddItemForm } from '../src/parse-add-item-form';
 
 describe('parseAddItemForm', () => {
   it('returns success with input when values are valid', () => {

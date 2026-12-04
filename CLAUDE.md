@@ -38,6 +38,10 @@ CI runs typecheck, lint, format:check, env-doc:check and test. Run them all befo
 - **No `any`.** ESLint enforces `no-explicit-any` as an error.
 - **Always use braces** on `if`, `else`, `for` and `while`, even for one-line bodies. ESLint enforces `curly: 'all'`.
   The rule must stay _after_ `prettier` in `eslint.config.js`, because `eslint-config-prettier` turns it off.
+- **Tests live in a `test/` folder beside `src`, never next to the code.** In each workspace `src/` holds only
+  app code; tests, test helpers and the repository contract go in `test/`, mirroring the folders inside `src`
+  (`src/schemas/user.ts` is tested by `test/schemas/user.test.ts`). Tests import app code through `../src/...`.
+  Each `tsconfig.json` includes `test`, so typecheck and lint cover it.
 - **Test files import the fixtures as a namespace:** `import * as th from './test-fixtures'`, then
   `th.makeWorkItem(...)`. This is a deliberate exception to the shared "named imports only" rule in
   `javascript.md`, and it covers `test-fixtures` only. The `th.` prefix tells a reader which calls are test

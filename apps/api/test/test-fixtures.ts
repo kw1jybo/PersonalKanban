@@ -10,7 +10,7 @@ import {
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
 import { z } from 'zod';
-import { buildServer } from './server';
+import { buildServer } from '../src/server';
 
 export const FIXED_CLOCK_DATE = () => new Date('2026-01-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();
