@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach } from 'vitest';
 import { WorkItemIdSchema, type WorkItem, type WorkItemId } from '@personalkanban/shared';
-import { makeWorkItem } from './test-fixtures';
+import * as th from './test-fixtures';
 import type { WorkItemRepository } from './work-item-repository';
 
 const ARCHIVED_AT = '2026-01-03T00:00:00.000Z';
@@ -26,7 +26,7 @@ export function describeWorkItemRepository(
     }
 
     it('returns a saved item from get', async () => {
-      const item = makeWorkItem();
+      const item = th.makeWorkItem();
       await repository.save(item);
       expect(await repository.get(item.id)).toStrictEqual(item);
     });
@@ -36,7 +36,7 @@ export function describeWorkItemRepository(
     });
 
     it('replaces an item saved twice with the same id', async () => {
-      const item = makeWorkItem();
+      const item = th.makeWorkItem();
       await repository.save(item);
       await repository.save({ ...item, title: 'Changed' });
       expect(await repository.list({ archived: false })).toStrictEqual([
@@ -45,29 +45,29 @@ export function describeWorkItemRepository(
     });
 
     it('lists only active items when archived is false', async () => {
-      const active = makeWorkItem({ id: 'active' });
-      const archived = makeWorkItem({ id: 'archived', archivedAt: ARCHIVED_AT });
+      const active = th.makeWorkItem({ id: 'active' });
+      const archived = th.makeWorkItem({ id: 'archived', archivedAt: ARCHIVED_AT });
       await repository.saveMany([active, archived]);
       expect(await repository.list({ archived: false })).toStrictEqual([active]);
     });
 
     it('lists only archived items when archived is true', async () => {
-      const active = makeWorkItem({ id: 'active' });
-      const archived = makeWorkItem({ id: 'archived', archivedAt: ARCHIVED_AT });
+      const active = th.makeWorkItem({ id: 'active' });
+      const archived = th.makeWorkItem({ id: 'archived', archivedAt: ARCHIVED_AT });
       await repository.saveMany([active, archived]);
       expect(await repository.list({ archived: true })).toStrictEqual([archived]);
     });
 
     it('saves every item passed to saveMany', async () => {
-      const first = makeWorkItem({ id: 'first' });
-      const second = makeWorkItem({ id: 'second' });
+      const first = th.makeWorkItem({ id: 'first' });
+      const second = th.makeWorkItem({ id: 'second' });
       await repository.saveMany([first, second]);
       expect(await repository.get(first.id)).toStrictEqual(first);
       expect(await repository.get(second.id)).toStrictEqual(second);
     });
 
     it('returns true from delete and removes the item', async () => {
-      const item = makeWorkItem();
+      const item = th.makeWorkItem();
       await repository.save(item);
       expect(await repository.delete(item.id)).toBe(true);
       expect(await repository.get(item.id)).toBeUndefined();
@@ -78,14 +78,14 @@ export function describeWorkItemRepository(
     });
 
     it('does not change a stored item when the saved one is changed', async () => {
-      const item = makeWorkItem({ title: 'Original' });
+      const item = th.makeWorkItem({ title: 'Original' });
       await repository.save(item);
       item.title = 'Changed';
       expect((await getOrFail(item.id)).title).toBe('Original');
     });
 
     it('does not change a stored item when an item from get is changed', async () => {
-      const item = makeWorkItem({ title: 'Original' });
+      const item = th.makeWorkItem({ title: 'Original' });
       await repository.save(item);
       const fetched = await getOrFail(item.id);
       fetched.title = 'Changed';
@@ -93,7 +93,7 @@ export function describeWorkItemRepository(
     });
 
     it('does not change a stored item when an item from list is changed', async () => {
-      const item = makeWorkItem({ title: 'Original' });
+      const item = th.makeWorkItem({ title: 'Original' });
       await repository.save(item);
       for (const listed of await repository.list({ archived: false })) {
         listed.title = 'Changed';
@@ -110,7 +110,7 @@ export function describeWorkItemRepository(
 
     it('does not reuse a number after a delete', async () => {
       const first = await repository.nextBoardNumber();
-      const item = makeWorkItem({ boardNumber: first });
+      const item = th.makeWorkItem({ boardNumber: first });
       await repository.save(item);
       await repository.delete(item.id);
       expect(await repository.nextBoardNumber()).toBe(2);

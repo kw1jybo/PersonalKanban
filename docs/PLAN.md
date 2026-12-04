@@ -23,13 +23,18 @@ request travels through the code today.
 | Users                 | One user for now                                                                                                                             | Decided  |
 | Archived is a...      | Flag (`archivedAt`), not a fifth state, so an item keeps its state while archived                                                            | Proposed |
 | Where delete is       | From the Archive page only, so a stray click cannot destroy an active item                                                                   | Proposed |
-| Order inside a column | An integer `position`; a move names the target state and index                                                                               | Proposed |
+| Order inside a column | An integer `position`; a move names the target state and index                                                                               | Decided  |
 | Archived items        | Read-only. Only restore and delete work on them                                                                                              | Proposed |
 | Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. Lookup by it comes later                                                     | Decided  |
 | Titles                | Not unique. The `boardNumber` is how a person points at an item                                                                              | Decided  |
 | Reaching the service  | Through the tRPC context (`ctx.workItems`). `apps/api/src/composition.ts` builds the real one; `buildServer` takes an optional one for tests | Decided  |
 | Where data lives (M2) | In the API's memory, one store per `buildServer` call. A page refresh keeps items; an API restart empties the board                          | Decided  |
 | Position on create    | The server puts a new item at the end of its column. The client cannot choose a position; `move` (2d) does that                              | Decided  |
+| Position on move      | The index in the target column after the move. Past the end is clamped to the end; the schema rejects negatives                              | Decided  |
+| `updatedAt` on move   | Only the moved item gets a new one. A move to the place it already holds writes nothing                                                      | Decided  |
+| Partial update        | Only the fields sent change (`notes: ''` clears the notes). If nothing would differ, nothing is written                                      | Decided  |
+| Where input is judged | At the edge, by the shared schemas. `core` trusts its typed input and does not repeat the title rules                                        | Decided  |
+| Where tests live      | In a `test/` folder beside `src` in each package, not next to the code. The move is slice 2d.1                                               | Decided  |
 
 ## Data objects (`packages/shared`)
 
@@ -93,6 +98,8 @@ count, because an archive leaves a gap that counting would collide with.
 | `restoreWorkItem` | Clear `archivedAt`; the item returns to the end of its previous column |
 | `deleteWorkItem`  | Remove the item permanently                                            |
 
+The reordering inside `moveWorkItem` is a pure function, `insertAt` in `reorder.ts`.
+
 An `InMemoryWorkItemRepository` lives in `core` for tests and for the first working version of the app.
 
 Errors reuse `NotFoundError` and `ValidationError`. Editing or moving an archived item needs one new domain
@@ -136,10 +143,23 @@ Thin end-to-end slices, with the real database last, so the app is usable early 
 | 2b    | Item `boardNumber` in `shared`; repository, in-memory version, `getBoard` and `createWorkItem` in `core` | Tests create items and read them back grouped by state      |
 | 2c    | `workItem.board` and `workItem.create`; a column per state and an add form in `web`                      | You can add an item in the browser and see it in a column   |
 | 2d    | `update` and `move` through all layers                                                                   | You can edit an item and move it between states and places  |
+| 2d.1  | Move the tests out of `src` into a `test/` folder in each package                                        | `src` holds only app code, and every test still runs        |
 | 2e    | `archive`, `restore`, `delete`, `archived`; the Archive tab                                              | Archiving removes it from the board; restore brings it back |
 | 2f    | Drag and drop (optional)                                                                                 | Cards can be dragged between columns                        |
 
 Data lives in memory in this milestone, so it resets when the API restarts.
+
+#### 2d.1: tests in their own folder
+
+Its own branch and PR, after 2d merges and before 2e starts, so the file moves don't bury other changes.
+It changes no behaviour.
+
+- Move the tests, `test-fixtures.ts` and the repository contract test with `git mv` into a `test/` folder
+  beside `src`, mirroring the folders inside `src`.
+- Point imports of app code at `../src/...`.
+- Add `test` to `include` in each `tsconfig.json`, so typecheck and lint still cover the tests.
+- Update the paths in `FILES.md` and record the layout rule in the project `CLAUDE.md`.
+- Check that the same number of tests runs before and after the move.
 
 ### Milestone 3: persistence
 

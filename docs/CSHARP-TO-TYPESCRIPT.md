@@ -17,6 +17,11 @@ A reference for reading this codebase with C# habits. It maps the pieces this pr
 | Strongly typed ID (`record struct`)      | A branded string, `WorkItemId`, minted through `WorkItemIdSchema.parse`                |
 | Exception subclasses                     | `DomainError` subclasses (these are classes, as in C#)                                 |
 | Unit test class with `[SetUp]`           | `describe` plus `beforeEach`                                                           |
+| `[Theory]` with `[InlineData]`           | `it.each(values)('name %s', ...)`                                                      |
+| `Enumerable.Range(0, 7).Select(...)`     | `Array.from({ length: 7 }, (_, i) => ...)`                                             |
+| `Take(n)` and `Skip(n)`                  | `slice(0, n)` and `slice(n)`; both return new arrays                                   |
+| `List.Insert`, but without mutating      | `toSpliced(index, 0, item)`; plain `splice` changes the array in place                 |
+| `Select((x, i) => ...)`                  | `map((x, i) => ...)`                                                                   |
 
 ## Two shifts that explain most of it
 
@@ -37,6 +42,50 @@ A reference for reading this codebase with C# habits. It maps the pieces this pr
 - Plain objects are mutable reference types, like C# classes. That is why the repository copies items on `save`
   and on every read. A shallow `{ ...item }` is a full copy while every field is a string, a number or `null`.
 - `toStrictEqual` compares by value, like C# record equality.
+
+## Branded types (strongly typed IDs)
+
+In C# you would write `readonly record struct WorkItemId(Guid Value)` so that a `UserId` can't be passed where a
+`WorkItemId` is expected. TypeScript has no such wrapper. A **brand** gives the same protection with no wrapper
+object: the value stays a plain string at runtime, and the compiler carries a label for it.
+
+```ts
+export const WorkItemIdSchema = z.string().min(1).brand<'WorkItemId'>();
+export type WorkItemId = z.infer<typeof WorkItemIdSchema>;
+
+const id = WorkItemIdSchema.parse('abc'); // a WorkItemId
+const raw: WorkItemId = 'abc'; // compile error: a plain string is not a WorkItemId
+```
+
+- **Where the label goes:** the string inside `brand<'WorkItemId'>()` names the brand. Use one name per type.
+- **The only normal way to get one is `parse`.** That is also where the rules run (`min(1)` above). In tests,
+  `makeWorkItem({ id: 'item-1' })` parses for you.
+- **Any type can be branded,** not just strings. `WorkItemNumberSchema` is a branded integer:
+  `z.int().min(1).brand<'WorkItemNumber'>()`.
+- **Different brands don't mix.** A `UserId` is not a `WorkItemId`, even though both are strings.
+- **Brands cost nothing at runtime,** and nothing checks them at runtime either. `'abc' as WorkItemId` compiles,
+  which is why `as` is banned outside tests. JSON loses the brand, so a value arriving over the network must be
+  parsed again at the edge.
+- **Brands stack.** `.brand<'Email'>().brand<'Verified'>()` carries both labels. A value with both works wherever
+  either is wanted, but not the other way round. Think of brands as a set of tags, not a tree: the order does
+  not matter, and a brand does not require another one underneath. Nothing in this project needs stacking yet.
+- Don't hand-write the type (`string & { __brand: ... }`). Infer it from the schema, as with every other type.
+
+## Small things that tripped us up
+
+| In C# you would expect...                       | In TypeScript                                                                                                                                                    |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `title ?? existing.Title`                       | The same, with `??`. It falls back only for `null` and `undefined`. `\|\|` also replaces `''` and `0`, so `notes \|\| old` would ignore `notes: ''`.             |
+| Deserializer ignores unknown JSON properties    | zod does the same: unknown keys are dropped silently. `create` with `position: 5` just ignores it.                                                               |
+| One type per class                              | A schema with `.default(...)` has two types: `z.infer` is what you have after parsing (default filled in), `z.input` is what a caller may send (field optional). |
+| `(a, b) = Method();` deconstruction             | `({ a, b } = fn());` needs parentheses around the whole line when assigning to existing variables, because a statement starting with `{` is read as a block.     |
+| Grabbing a method group from an instance        | Destructuring `setNow` from an object whose type says `setNow(d: Date): void` trips the `unbound-method` lint rule. Declare it as `setNow: (d: Date) => void`.   |
+| `Assert.Equal(expected with { X = 1 }, actual)` | `expect(actual).toStrictEqual({ ...original, x: 1 })`. Comparing the whole object shows every differing field at once, and covers fields added later.            |
+| `list[4]` returns an item or throws             | A bad index returns `undefined`, so with `noUncheckedIndexedAccess` the type is `WorkItem \| undefined`. Tests use `th.itemAt(column, 4)`, which throws.         |
+| `const` protects the list                       | `const` only stops reassigning the variable, like a `readonly` field. The array and its objects can still change.                                                |
+| A negative index throws                         | `toSpliced(-1, 0, x)` counts from the end, so it inserts before the last item. Clamp first.                                                                      |
+| Each test gets fresh data automatically         | An array built in the body of `describe` is shared by every test in it. Build it in `beforeEach`, or one test's damage can hide a bug from the next.             |
+| `using static` for test helpers                 | The reverse: `import * as th from './test-fixtures'` keeps a `th.` prefix on every helper (allowed for fixtures only).                                           |
 
 ## Classes in TypeScript
 

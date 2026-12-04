@@ -265,6 +265,67 @@ Milestone 3 replaces the in-memory repository with SQLite behind the same interf
 title"). The server runs the same schema again, because anything arriving over the network can be wrong or
 hostile. It is one schema, so the two checks cannot drift apart.
 
+## A third request: moving an item (`workItem.move`)
+
+The road is the same again. What is new is that one request changes several stored items.
+
+```
+ BROWSER
+ apps/web/src/WorkItemCard.tsx
+   user presses the down arrow on PK-1, the first card in Backlog
+   moveItem.mutate({ id, state: 'backlog', position: 1 })
+        |
+   POST /trpc/workItem.move   body {"id":"...","state":"backlog","position":1}
+        v
+                                    apps/api/src/work-item-router.ts
+                                      1. .input(MoveWorkItemInputSchema)     <-- packages/shared
+                                         rejects a negative or fractional position
+                                      2. ctx.workItems.moveWorkItem(input)   --> packages/core
+                                           work-item-service.ts  loads the item and the columns
+                                           reorder.ts            insertAt places it and renumbers
+                                           work-item-service.ts  closes the gap in the column it left,
+                                                                 then saves everything with saveMany
+                                      3. .output(WorkItemSchema)             <-- packages/shared
+        <-----------------------------------+
+ WorkItemCard.tsx  onSuccess: refreshBoard()    --> apps/web/src/use-refresh-board.ts
+ Board.tsx         refetches workItem.board, and the cards appear in their new order
+```
+
+### What `position` means
+
+It is the index the item should have in the target column **after** the move, counting from 0. The card sends
+`index - 1` for up and `index + 1` for down. The column select sends `Number.MAX_SAFE_INTEGER`, and since a
+position past the end is clamped to the end, that means "put it last".
+
+### Worked examples
+
+| Move                                 | Before                            | After                         |
+| ------------------------------------ | --------------------------------- | ----------------------------- |
+| `A` to position 2, same column       | `[A0, B1, C2, D3]`                | `[B0, C1, A2, D3]`            |
+| `B` to position 1 of another column  | from `[A0, B1, C2]` to `[X0, Y1]` | `[A0, C1]` and `[X0, B1, Y2]` |
+| `B` to position 99 of another column | into `[X0, Y1]`                   | `[X0, Y1, B2]`                |
+
+- Only the moved item gets a new `updatedAt`. Neighbors whose positions shift were not edited.
+- Moving an item to the place it already holds writes nothing.
+- `boardNumber` never changes.
+- An unknown id throws `NotFoundError` in `core`, which reaches the browser as a 404.
+
+### Why the reorder is its own function
+
+`insertAt` in `packages/core/src/reorder.ts` takes arrays and returns a new array. It has no repository and no
+clock, so its tests need no setup and no `await`. `moveWorkItem` decides what to load, what to save and when the
+time is stamped.
+
+### Editing an item (`workItem.update`)
+
+`EditItemForm.tsx` checks the two boxes with `parseEditItemForm` and sends `{ id, title, notes }`.
+`updateWorkItem` changes only the fields it receives, so `notes: ''` clears the notes while a missing `notes`
+leaves them. If nothing would change, it writes nothing and `updatedAt` stays. That covers a request with neither
+field, and also the form, which always sends both: pressing Save without typing anything is not an edit.
+
+The title rules (trimmed, not blank, at most 120 characters) are applied by the schema in the browser and again
+at the API. `core` trusts what it is given and does not check them a second time.
+
 ## Running it
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000

@@ -38,6 +38,10 @@ CI runs typecheck, lint, format:check, env-doc:check and test. Run them all befo
 - **No `any`.** ESLint enforces `no-explicit-any` as an error.
 - **Always use braces** on `if`, `else`, `for` and `while`, even for one-line bodies. ESLint enforces `curly: 'all'`.
   The rule must stay _after_ `prettier` in `eslint.config.js`, because `eslint-config-prettier` turns it off.
+- **Test files import the fixtures as a namespace:** `import * as th from './test-fixtures'`, then
+  `th.makeWorkItem(...)`. This is a deliberate exception to the shared "named imports only" rule in
+  `javascript.md`, and it covers `test-fixtures` only. The `th.` prefix tells a reader which calls are test
+  helpers and which are the code under test. Every other import stays a named import.
 
 ## Dependencies and environment
 

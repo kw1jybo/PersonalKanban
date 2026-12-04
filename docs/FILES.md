@@ -69,63 +69,72 @@ points at it). Other packages may import only what `index.ts` re-exports.
 
 ## packages/core
 
-| File                                         | Purpose                                                                                                      |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `package.json`                               | Package manifest                                                                                             |
-| `tsconfig.json`                              | Extends the base config                                                                                      |
-| `src/deps.ts`                                | What the work-item service is handed: `Clock`, `IdGenerator` and `WorkItemDeps`                              |
-| `src/index.ts`                               | Public entry point; re-exports the errors, `greet`, the dependency types, the repository and the service     |
-| `src/hello.ts`                               | The `greet` function; takes a clock so tests can control time                                                |
-| `src/errors.ts`                              | `DomainError` and its subclasses (`NotFoundError`, `ForbiddenError`, `ValidationError`)                      |
-| `src/hello.test.ts`                          | Tests for `greet`                                                                                            |
-| `src/work-item-repository.ts`                | The `WorkItemRepository` interface: the storage operations that every implementation must provide            |
-| `src/in-memory-work-item-repository.ts`      | The in-memory `WorkItemRepository`, backed by a `Map`; hands out copies, never reuses a board number         |
-| `src/work-item-repository.contract-test.ts`  | `describeWorkItemRepository`: the shared tests every repository implementation must pass; not run on its own |
-| `src/in-memory-work-item-repository.test.ts` | Runs the repository contract against the in-memory implementation                                            |
-| `src/test-fixtures.ts`                       | Test-only helpers: `makeWorkItem`, a counting id generator and a fixed clock; not exported from `index.ts`   |
-| `src/work-item-service.ts`                   | `createWorkItemService(deps)`: `getBoard` (items grouped by state) and `createWorkItem`                      |
-| `src/work-item-service.test.ts`              | Tests for the service, run against the in-memory repository with a fixed clock and a counting id generator   |
+| File                                                                                             | Purpose                                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                                                                                   | Package manifest                                                                                                                                                      |
+| `tsconfig.json`                                                                                  | Extends the base config                                                                                                                                               |
+| `src/deps.ts`                                                                                    | What the work-item service is handed: `Clock`, `IdGenerator` and `WorkItemDeps`                                                                                       |
+| `src/index.ts`                                                                                   | Public entry point; re-exports the errors, `greet`, the dependency types, the repository and the service                                                              |
+| `src/hello.ts`                                                                                   | The `greet` function; takes a clock so tests can control time                                                                                                         |
+| `src/errors.ts`                                                                                  | `DomainError` and its subclasses (`NotFoundError`, `ForbiddenError`, `ValidationError`)                                                                               |
+| `src/hello.test.ts`                                                                              | Tests for `greet`                                                                                                                                                     |
+| `src/work-item-repository.ts`                                                                    | The `WorkItemRepository` interface: the storage operations that every implementation must provide                                                                     |
+| `src/in-memory-work-item-repository.ts`                                                          | The in-memory `WorkItemRepository`, backed by a `Map`; hands out copies, never reuses a board number                                                                  |
+| `src/work-item-repository.contract-test.ts`                                                      | `describeWorkItemRepository`: the shared tests every repository implementation must pass; not run on its own                                                          |
+| `src/in-memory-work-item-repository.test.ts`                                                     | Runs the repository contract against the in-memory implementation                                                                                                     |
+| `src/test-fixtures.ts`                                                                           | Test-only helpers: `makeWorkItem`, `itemAt`, a counting id generator, a fixed clock and `makeTestService` (repository, service and a movable clock); imported as `th` |
+| `src/reorder.ts`                                                                                 | `insertAt(column, item, index)`: a pure function that places an item in a column and renumbers the positions; changes nothing it is given                             |
+| `src/reorder.test.ts`                                                                            | Tests for `insertAt`                                                                                                                                                  |
+| `src/work-item-service.ts`                                                                       | `createWorkItemService(deps)`: `getBoard` (items grouped by state), `createWorkItem`, `updateWorkItem` and `moveWorkItem`                                             |
+| `src/work-item-service.get-board.test.ts`, `.create.test.ts`, `.update.test.ts`, `.move.test.ts` | Tests for the service, one file per operation, each built from `makeTestService()`                                                                                    |
 
 ## apps/api
 
-| File                           | Purpose                                                                                                                                  |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `package.json`                 | Package manifest and the `dev`, `start` and `test` scripts                                                                               |
-| `tsconfig.json`                | Extends the base config; includes `src` and Node types                                                                                   |
-| `src/main.ts`                  | Starts the server: reads the environment, builds the server, listens                                                                     |
-| `src/env.ts`                   | Validates `HOST`, `PORT` and `LOG_LEVEL` with zod                                                                                        |
-| `src/server.ts`                | Builds the Fastify app: a `/health` route and tRPC mounted at `/trpc`; takes an optional work-item service so tests can supply their own |
-| `src/composition.ts`           | The composition root: builds the real work-item service (in-memory repository, real clock, real id generator)                            |
-| `src/router.ts`                | Mounts the `hello` and `workItem` routers and exports the `AppRouter` type                                                               |
-| `src/work-item-router.ts`      | The `workItem` router: `board` (query) and `create` (mutation), each a one-line call into the service                                    |
-| `src/trpc.ts`                  | tRPC setup, plus middleware that converts domain errors to tRPC error codes                                                              |
-| `src/context.ts`               | The type of per-request data: `userId` (always undefined until auth exists) and the `workItems` service                                  |
-| `src/fastify-context.ts`       | `makeCreateContext(workItems)`: returns the function that builds that context for each request                                           |
-| `src/errors.ts`                | Maps each `DomainError` code to a tRPC code, ending in `assertNever`                                                                     |
-| `src/index.ts`                 | Type-only export of `AppRouter`, which the web app imports                                                                               |
-| `src/errors.test.ts`           | Tests for the error mapping                                                                                                              |
-| `src/server.test.ts`           | Tests for the server                                                                                                                     |
-| `src/work-item-router.test.ts` | Tests for `workItem.board` and `workItem.create` through a real server, one fresh server per test                                        |
+| File                                                                                        | Purpose                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                                                                              | Package manifest and the `dev`, `start` and `test` scripts                                                                                                                                  |
+| `tsconfig.json`                                                                             | Extends the base config; includes `src` and Node types                                                                                                                                      |
+| `src/main.ts`                                                                               | Starts the server: reads the environment, builds the server, listens                                                                                                                        |
+| `src/env.ts`                                                                                | Validates `HOST`, `PORT` and `LOG_LEVEL` with zod                                                                                                                                           |
+| `src/server.ts`                                                                             | Builds the Fastify app: a `/health` route and tRPC mounted at `/trpc`; takes an optional work-item service so tests can supply their own                                                    |
+| `src/composition.ts`                                                                        | The composition root: builds the real work-item service (in-memory repository, real clock, real id generator)                                                                               |
+| `src/router.ts`                                                                             | Mounts the `hello` and `workItem` routers and exports the `AppRouter` type                                                                                                                  |
+| `src/work-item-router.ts`                                                                   | The `workItem` router: `board` (query) and `create`, `update`, `move` (mutations), each a one-line call into the service                                                                    |
+| `src/trpc.ts`                                                                               | tRPC setup, plus middleware that converts domain errors to tRPC error codes                                                                                                                 |
+| `src/context.ts`                                                                            | The type of per-request data: `userId` (always undefined until auth exists) and the `workItems` service                                                                                     |
+| `src/fastify-context.ts`                                                                    | `makeCreateContext(workItems)`: returns the function that builds that context for each request                                                                                              |
+| `src/errors.ts`                                                                             | Maps each `DomainError` code to a tRPC code, ending in `assertNever`                                                                                                                        |
+| `src/index.ts`                                                                              | Type-only export of `AppRouter`, which the web app imports                                                                                                                                  |
+| `src/errors.test.ts`                                                                        | Tests for the error mapping                                                                                                                                                                 |
+| `src/server.test.ts`                                                                        | Tests for the server, including one work-item call through the real service wiring                                                                                                          |
+| `src/test-fixtures.ts`                                                                      | Test-only helpers: `makeTestApp` (a server and a movable clock), `createItem`, `updateItem`, `moveItem`, `getBoard`, `expectEmptyBoard`, `resultData`, `validationIssues`; imported as `th` |
+| `src/work-item-router.board.test.ts`, `.create.test.ts`, `.update.test.ts`, `.move.test.ts` | Tests for the `workItem` router over HTTP, one file per procedure, a fresh server and controllable clock per test                                                                           |
 
 Note: `packages/core/src/errors.ts` defines the error classes; `apps/api/src/errors.ts` converts them to
 transport codes. They are different files with different jobs.
 
 ## apps/web
 
-| File                              | Purpose                                                                                       |
-| --------------------------------- | --------------------------------------------------------------------------------------------- |
-| `package.json`                    | Package manifest and the `dev`, `build`, `typecheck` and `test` scripts                       |
-| `tsconfig.json`                   | Extends the base config; adds DOM types and JSX; includes `src` and the Vite config           |
-| `index.html`                      | The page shell; loads `src/main.tsx`                                                          |
-| `vite.config.ts`                  | Dev server settings, including the `/trpc` proxy to the API on port 3000                      |
-| `src/main.tsx`                    | Starts React and sets up the query and tRPC providers                                         |
-| `src/trpc.ts`                     | Creates the typed tRPC client from `AppRouter`                                                |
-| `src/App.tsx`                     | The only screen: the add-item form above the board                                            |
-| `src/Board.tsx`                   | Loads `workItem.board` and shows one column per state, each card as `PK-n` and the title      |
-| `src/AddItemForm.tsx`             | Title input and column select; checks them, calls `workItem.create`, then refreshes the board |
-| `src/column-labels.ts`            | The display name for each state; a `Record` over every state, so a new state needs a label    |
-| `src/parse-add-item-form.ts`      | Turns the form's raw strings into a `CreateWorkItemInput` or one friendly message             |
-| `src/parse-add-item-form.test.ts` | Tests for that function (plain Vitest; the components have no tests yet)                      |
+| File                               | Purpose                                                                                       |
+| ---------------------------------- | --------------------------------------------------------------------------------------------- |
+| `package.json`                     | Package manifest and the `dev`, `build`, `typecheck` and `test` scripts                       |
+| `tsconfig.json`                    | Extends the base config; adds DOM types and JSX; includes `src` and the Vite config           |
+| `index.html`                       | The page shell; loads `src/main.tsx`                                                          |
+| `vite.config.ts`                   | Dev server settings, including the `/trpc` proxy to the API on port 3000                      |
+| `src/main.tsx`                     | Starts React and sets up the query and tRPC providers                                         |
+| `src/trpc.ts`                      | Creates the typed tRPC client from `AppRouter`                                                |
+| `src/App.tsx`                      | The only screen: the add-item form above the board                                            |
+| `src/Board.tsx`                    | Loads `workItem.board` and shows one column per state, with a `WorkItemCard` for each item    |
+| `src/WorkItemCard.tsx`             | One item: number, title and notes, plus Edit, up and down buttons and a column select         |
+| `src/EditItemForm.tsx`             | The card's edit mode: title and notes, Save and Cancel; calls `workItem.update`               |
+| `src/AddItemForm.tsx`              | Title input and column select; checks them, calls `workItem.create`, then refreshes the board |
+| `src/use-refresh-board.ts`         | `useRefreshBoard()`: returns the function that marks the board stale after a change           |
+| `src/parse-edit-item-form.ts`      | Turns the edit form's strings into the changes for `workItem.update` or one friendly message  |
+| `src/form-messages.ts`             | The validation messages both form parsers show                                                |
+| `src/column-labels.ts`             | The display name for each state; a `Record` over every state, so a new state needs a label    |
+| `src/parse-add-item-form.ts`       | Turns the form's raw strings into a `CreateWorkItemInput` or one friendly message             |
+| `src/parse-add-item-form.test.ts`  | Tests for that function (plain Vitest; the components have no tests yet)                      |
+| `src/parse-edit-item-form.test.ts` | Tests for `parseEditItemForm`                                                                 |
 
 ## Keeping this file current
 

@@ -1,13 +1,14 @@
 import { WorkItemStateSchema } from '@personalkanban/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { COLUMN_LABELS } from './column-labels';
 import { parseAddItemForm } from './parse-add-item-form';
 import { useTRPC } from './trpc';
+import { useRefreshBoard } from './use-refresh-board';
 
 export function AddItemForm() {
   const trpc = useTRPC();
-  const queryClient = useQueryClient();
+  const refreshBoard = useRefreshBoard();
   const [title, setTitle] = useState('');
   const [state, setState] = useState('backlog');
   const [formError, setFormError] = useState<string | undefined>(undefined);
@@ -17,7 +18,7 @@ export function AddItemForm() {
       // Returning the promise keeps the button disabled until the board has refreshed.
       onSuccess: async () => {
         setTitle('');
-        await queryClient.invalidateQueries(trpc.workItem.board.queryFilter());
+        await refreshBoard();
       },
     }),
   );
