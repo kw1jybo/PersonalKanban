@@ -4,7 +4,7 @@ import {
   parseEditItemForm,
   type EditItemFormValues,
   type WorkItemChanges,
-} from './parse-edit-item-form';
+} from '../src/parse-edit-item-form';
 
 describe('parseEditItemForm', () => {
   const longestTitle = 'a'.repeat(TITLE_MAX_LENGTH);

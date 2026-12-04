@@ -8,7 +8,7 @@ import {
   type WorkItem,
 } from '@personalkanban/shared';
 
-describe('workItem router - create', () => {
+describe('workItem router - update', () => {
   let app: FastifyInstance;
 
   let setNow: (date: Date) => void;

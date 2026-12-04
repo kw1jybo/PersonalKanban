@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildServer } from './server';
+import { buildServer } from '../src/server';
 import * as th from './test-fixtures';
 
 describe('HTTP server', () => {

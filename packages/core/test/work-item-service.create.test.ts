@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { WorkItemService } from './work-item-service';
-import type { WorkItemRepository } from './work-item-repository';
+import type { WorkItemService } from '../src/work-item-service';
+import type { WorkItemRepository } from '../src/work-item-repository';
 import * as th from './test-fixtures';
 import { WorkItemSchema, WorkItemStateSchema } from '@personalkanban/shared';
 

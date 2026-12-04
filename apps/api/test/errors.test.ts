@@ -1,9 +1,9 @@
 import { ForbiddenError, NotFoundError, ValidationError } from '@personalkanban/core';
 import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
-import { toTRPCCode } from './errors';
-import { createCallerFactory, publicProcedure, router } from './trpc';
-import { createWorkItemServiceForApp } from './composition';
+import { toTRPCCode } from '../src/errors';
+import { createCallerFactory, publicProcedure, router } from '../src/trpc';
+import { createWorkItemServiceForApp } from '../src/composition';
 
 describe('toTRPCCode', () => {
   it('maps every domain error to a tRPC code', () => {

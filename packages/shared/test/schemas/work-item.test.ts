@@ -17,7 +17,7 @@ import {
   type UserId,
   type WorkItem,
   type WorkItemNumber,
-} from '../index';
+} from '../../src/index';
 import { expectAcceptedAs, expectRejectedAt, expectRejectedWithout } from '../test-helpers';
 
 ////////////////

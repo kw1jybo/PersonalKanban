@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { type WorkItem } from '@personalkanban/shared';
 import * as th from './test-fixtures';
-import { insertAt } from './reorder';
+import { insertAt } from '../src/reorder';
 
 describe('reorder', () => {
   let column: WorkItem[];
