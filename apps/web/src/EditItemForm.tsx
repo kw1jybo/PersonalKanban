@@ -1,0 +1,74 @@
+import type { WorkItem } from '@personalkanban/shared';
+import { useMutation } from '@tanstack/react-query';
+import { useState, type SubmitEvent } from 'react';
+import { parseEditItemForm } from './parse-edit-item-form';
+import { useTRPC } from './trpc';
+import { useRefreshBoard } from './use-refresh-board';
+
+interface EditItemFormProps {
+  item: WorkItem;
+  onClose: () => void;
+}
+
+// Mounted only while a card is being edited, so each edit starts from the item's current values.
+export function EditItemForm({ item, onClose }: EditItemFormProps) {
+  const trpc = useTRPC();
+  const refreshBoard = useRefreshBoard();
+  const [title, setTitle] = useState(item.title);
+  const [notes, setNotes] = useState(item.notes);
+  const [formError, setFormError] = useState<string | undefined>(undefined);
+
+  const updateItem = useMutation(
+    trpc.workItem.update.mutationOptions({
+      // Close only after the board has the new values, so the card never flashes the old ones.
+      onSuccess: async () => {
+        await refreshBoard();
+        onClose();
+      },
+    }),
+  );
+
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const result = parseEditItemForm({ title, notes });
+    if (!result.success) {
+      setFormError(result.message);
+      return;
+    }
+    setFormError(undefined);
+    updateItem.mutate({ id: item.id, ...result.changes });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '0.5rem' }}>
+      <input
+        value={title}
+        onChange={(e) => {
+          setTitle(e.target.value);
+        }}
+        aria-label="Edit title"
+        style={{ minWidth: 0 }}
+      />
+      <textarea
+        value={notes}
+        onChange={(e) => {
+          setNotes(e.target.value);
+        }}
+        placeholder="Notes"
+        aria-label="Edit notes"
+        rows={3}
+        style={{ minWidth: 0, resize: 'vertical' }}
+      />
+      <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <button type="submit" disabled={updateItem.isPending}>
+          Save
+        </button>
+        <button type="button" onClick={onClose} disabled={updateItem.isPending}>
+          Cancel
+        </button>
+      </div>
+      {formError && <p role="alert">{formError}</p>}
+      {updateItem.isError && <p role="alert">Error: {updateItem.error.message}</p>}
+    </form>
+  );
+}

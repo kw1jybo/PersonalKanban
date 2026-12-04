@@ -2,6 +2,7 @@ import { WorkItemStateSchema } from '@personalkanban/shared';
 import { useQuery } from '@tanstack/react-query';
 import { COLUMN_LABELS } from './column-labels';
 import { useTRPC } from './trpc';
+import { WorkItemCard } from './WorkItemCard';
 
 export function Board() {
   const trpc = useTRPC();
@@ -20,13 +21,12 @@ export function Board() {
         <section key={state}>
           <h2>{COLUMN_LABELS[state]}</h2>
           <ul style={{ listStyle: 'none', padding: 0, display: 'grid', gap: '0.5rem' }}>
-            {board.data[state].map((item) => (
+            {board.data[state].map((item, index) => (
               <li
                 key={item.id}
                 style={{ border: '1px solid #ccc', borderRadius: 4, padding: '0.5rem' }}
               >
-                <small>PK-{String(item.boardNumber)}</small>
-                <div>{item.title}</div>
+                <WorkItemCard item={item} index={index} columnSize={board.data[state].length} />
               </li>
             ))}
           </ul>

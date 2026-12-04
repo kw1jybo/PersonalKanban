@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildServer } from './server';
+import * as th from './test-fixtures';
 
 describe('HTTP server', () => {
   let app: FastifyInstance;
@@ -40,5 +41,12 @@ describe('HTTP server', () => {
     const input = encodeURIComponent(JSON.stringify({ name: '   ' }));
     const res = await app.inject({ method: 'GET', url: `/trpc/hello.greet?input=${input}` });
     expect(res.statusCode).toBe(400);
+  });
+
+  // The router tests supply their own service; this one goes through the real wiring.
+  it('serves work items with the real service', async () => {
+    const item = await th.createItem(app, { title: 'Smoke test' });
+
+    expect(item.boardNumber).toBe(1);
   });
 });

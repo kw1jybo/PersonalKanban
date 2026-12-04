@@ -1,5 +1,14 @@
-import { WorkItemIdSchema, WorkItemNumberSchema, type WorkItem } from '@personalkanban/shared';
+import {
+  WorkItemIdSchema,
+  WorkItemNumberSchema,
+  type Board,
+  type WorkItem,
+  type WorkItemState,
+} from '@personalkanban/shared';
 import type { Clock, IdGenerator } from './deps';
+import { InMemoryWorkItemRepository } from './in-memory-work-item-repository';
+import type { WorkItemRepository } from './work-item-repository';
+import { createWorkItemService, type WorkItemService } from './work-item-service';
 
 export const FIXED_CLOCK_DATE = () => new Date('2026-01-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();
@@ -34,4 +43,45 @@ export function makeIdGenerator(): IdGenerator {
 
 export function makeFixedClock(): Clock {
   return FIXED_CLOCK_DATE;
+}
+
+export interface TestService {
+  repository: WorkItemRepository;
+  service: WorkItemService;
+  /** Moves the service's clock, so a test can tell `createdAt` from a later `updatedAt`. */
+  setNow: (date: Date) => void;
+}
+
+/** A fresh in-memory service. The clock starts at `FIXED_CLOCK_DATE` and ids count id-1, id-2... */
+export function makeTestService(): TestService {
+  let current = FIXED_CLOCK_DATE();
+  const repository = new InMemoryWorkItemRepository();
+  const service = createWorkItemService({
+    repository,
+    now: () => current,
+    newId: makeIdGenerator(),
+  });
+  return {
+    repository,
+    service,
+    setNow: (date) => {
+      current = date;
+    },
+  };
+}
+
+export function itemAt(items: readonly WorkItem[], index: number): WorkItem {
+  const found = items[index];
+  if (found === undefined) {
+    throw new Error(`No item at index ${String(index)}`);
+  }
+  return found;
+}
+
+export function withoutColumns(board: Board, excludedStates: readonly WorkItemState[]): Board {
+  const copy = { ...board };
+  for (const state of excludedStates) {
+    copy[state] = [];
+  }
+  return copy;
 }

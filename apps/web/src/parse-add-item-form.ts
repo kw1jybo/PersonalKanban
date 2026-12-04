@@ -1,8 +1,5 @@
-import {
-  CreateWorkItemInputSchema,
-  TITLE_MAX_LENGTH,
-  type CreateWorkItemInput,
-} from '@personalkanban/shared';
+import { CreateWorkItemInputSchema, type CreateWorkItemInput } from '@personalkanban/shared';
+import { titleMessage } from './form-messages';
 
 export interface AddItemFormValues {
   title: string;
@@ -12,8 +9,6 @@ export interface AddItemFormValues {
 export type AddItemFormResult =
   { success: true; input: CreateWorkItemInput } | { success: false; message: string };
 
-const TITLE_REQUIRED_MESSAGE = 'Enter a title';
-const TITLE_TOO_LONG_MESSAGE = `Title must be ${String(TITLE_MAX_LENGTH)} characters or fewer`;
 const STATE_INVALID_MESSAGE = 'Choose a column';
 
 // The schema in `shared` owns the rules; this only turns its failure into one message for the form.
@@ -25,8 +20,7 @@ export function parseAddItemForm(values: AddItemFormValues): AddItemFormResult {
 
   const titleIssue = parsed.error.issues.find((issue) => issue.path[0] === 'title');
   if (titleIssue) {
-    const message = titleIssue.code === 'too_big' ? TITLE_TOO_LONG_MESSAGE : TITLE_REQUIRED_MESSAGE;
-    return { success: false, message };
+    return { success: false, message: titleMessage(titleIssue.code) };
   }
   return { success: false, message: STATE_INVALID_MESSAGE };
 }
