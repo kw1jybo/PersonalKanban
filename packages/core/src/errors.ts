@@ -1,4 +1,4 @@
-export type DomainErrorCode = 'NOT_FOUND' | 'FORBIDDEN' | 'VALIDATION';
+export type DomainErrorCode = 'NOT_FOUND' | 'FORBIDDEN' | 'VALIDATION' | 'CONFLICT';
 
 export abstract class DomainError extends Error {
   abstract readonly code: DomainErrorCode;
@@ -34,8 +34,14 @@ export class ValidationError extends DomainError {
   }
 }
 
+/** The request is well formed, but the item's current state does not allow it. */
+export class ConflictError extends DomainError {
+  // No constructor: it takes the message that `Error` already takes.
+  readonly code = 'CONFLICT';
+}
+
 /** Closed union of concrete errors, so `switch (error.code)` can be checked for exhaustiveness. */
-export type AnyDomainError = NotFoundError | ForbiddenError | ValidationError;
+export type AnyDomainError = NotFoundError | ForbiddenError | ValidationError | ConflictError;
 
 export function isDomainError(value: unknown): value is AnyDomainError {
   return value instanceof DomainError;

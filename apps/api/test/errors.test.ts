@@ -1,4 +1,9 @@
-import { ForbiddenError, NotFoundError, ValidationError } from '@personalkanban/core';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  ValidationError,
+} from '@personalkanban/core';
 import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
 import { toTRPCCode } from '../src/errors';
@@ -10,6 +15,7 @@ describe('toTRPCCode', () => {
     expect(toTRPCCode(new NotFoundError('Board', '1'))).toBe('NOT_FOUND');
     expect(toTRPCCode(new ForbiddenError())).toBe('FORBIDDEN');
     expect(toTRPCCode(new ValidationError('bad'))).toBe('BAD_REQUEST');
+    expect(toTRPCCode(new ConflictError('clash'))).toBe('CONFLICT');
   });
 });
 
