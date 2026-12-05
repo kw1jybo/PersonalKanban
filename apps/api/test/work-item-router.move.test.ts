@@ -14,16 +14,9 @@ describe('workItem router - move', () => {
   let initialBoard: Board;
   let setNow: (date: Date) => void;
 
-  // Three items in every column except blocked, titled 'Item <state> <n>' with n counting across the board.
   beforeEach(async () => {
     ({ app, setNow } = await th.makeTestApp());
-    let j = 0;
-    // skip blocked state for a 0 item column.
-    for (const state of ['backlog', 'todo', 'in_progress', 'done'] as const) {
-      for (let i = 0; i < 3; i++, j++) {
-        await th.createItem(app, { title: `Item ${state} ${String(j)}`, notes: '', state });
-      }
-    }
+    await th.fillBoardWithItems(app);
     initialBoard = await th.getBoard(app);
     setNow(th.FIXED_CLOCK_DATE_ARCHIVED());
   });

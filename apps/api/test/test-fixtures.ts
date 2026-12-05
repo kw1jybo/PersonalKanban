@@ -18,6 +18,9 @@ export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();
 export const FIXED_CLOCK_DATE_ARCHIVED = () => new Date('2026-02-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING_ARCHIVED = FIXED_CLOCK_DATE_ARCHIVED().toISOString();
 
+export const FIXED_CLOCK_DATE_RESTORED = () => new Date('2026-03-02T03:04:05.000Z');
+export const FIXED_CLOCK_DATE_STRING_RESTORED = FIXED_CLOCK_DATE_RESTORED().toISOString();
+
 export interface TestApp {
   app: FastifyInstance;
   /** Moves the server's clock, so a test can tell `createdAt` from a later `updatedAt`. */
@@ -85,24 +88,80 @@ export async function expectEmptyBoard(app: FastifyInstance): Promise<void> {
   });
 }
 
+/** Fetches the archived items, failing the test unless the request succeeds. */
+export async function getArchived(app: FastifyInstance): Promise<WorkItem[]> {
+  const res = await app.inject({ method: 'GET', url: '/trpc/workItem.archived' });
+
+  expect(res.statusCode).toBe(200);
+  return z.array(WorkItemSchema).parse(resultData(res));
+}
+
+type ItemMutation = 'create' | 'update' | 'move' | 'archive' | 'restore' | 'delete';
+
+/** Calls a mutation that replies with one item, failing the test unless the request succeeds. */
+async function mutateItem(
+  app: FastifyInstance,
+  mutation: ItemMutation,
+  payload: object,
+): Promise<WorkItem> {
+  const res = await app.inject({ method: 'POST', url: `/trpc/workItem.${mutation}`, payload });
+
+  expect(res.statusCode).toBe(200);
+  return WorkItemSchema.parse(resultData(res));
+}
+
 /** Creates an item through the API. `payload` is loose so a test can send what a client shouldn't. */
-export async function createItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
-  const res = await app.inject({ method: 'POST', url: '/trpc/workItem.create', payload });
-
-  expect(res.statusCode).toBe(200);
-  return WorkItemSchema.parse(resultData(res));
+export function createItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
+  return mutateItem(app, 'create', payload);
 }
 
-export async function updateItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
-  const res = await app.inject({ method: 'POST', url: '/trpc/workItem.update', payload });
-
-  expect(res.statusCode).toBe(200);
-  return WorkItemSchema.parse(resultData(res));
+export function updateItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
+  return mutateItem(app, 'update', payload);
 }
 
-export async function moveItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
-  const res = await app.inject({ method: 'POST', url: '/trpc/workItem.move', payload });
-
-  expect(res.statusCode).toBe(200);
-  return WorkItemSchema.parse(resultData(res));
+export function moveItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
+  return mutateItem(app, 'move', payload);
 }
+
+export function archiveItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
+  return mutateItem(app, 'archive', payload);
+}
+
+export function restoreItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
+  return mutateItem(app, 'restore', payload);
+}
+
+export function deleteItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
+  return mutateItem(app, 'delete', payload);
+}
+
+/** Three items in every column except blocked, titled 'Item <state> <n>' with n counting across the board. */
+export async function fillBoardWithItems(app: FastifyInstance): Promise<void> {
+  let j = 0;
+  // skip blocked state for a 0 item column.
+  for (const state of ['backlog', 'todo', 'in_progress', 'done'] as const) {
+    for (let i = 0; i < 3; i++, j++) {
+      await createItem(app, { title: `Item ${state} ${String(j)}`, notes: '', state });
+    }
+  }
+}
+
+export function itemAt(items: readonly WorkItem[], index: number): WorkItem {
+  const found = items[index];
+  if (found === undefined) {
+    throw new Error(`No item at index ${String(index)}`);
+  }
+  return found;
+}
+
+export interface RejectedIdCase {
+  name: string;
+  sent: { id?: string };
+  code: string;
+}
+
+/** Requests that every procedure taking only an id must refuse with 400. */
+export const REJECTED_ID_CASES: readonly RejectedIdCase[] = [
+  { name: 'a missing id', sent: {}, code: 'invalid_type' },
+  { name: 'an empty id', sent: { id: '' }, code: 'too_small' },
+];
