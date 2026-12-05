@@ -13,28 +13,33 @@ request travels through the code today.
 
 ## Decisions
 
-| Topic                 | Decision                                                                                                                                     | Status   |
-| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| States                | `backlog`, `todo`, `in_progress`, `blocked`, `done`                                                                                          | Decided  |
-| Moving items          | Free movement between any states                                                                                                             | Decided  |
-| Columns               | Fixed, one per state                                                                                                                         | Decided  |
-| Archive               | Not on the main board. Lives on its own page or tab                                                                                          | Decided  |
-| Delete                | A real delete exists, separate from archive                                                                                                  | Decided  |
-| Users                 | One user for now                                                                                                                             | Decided  |
-| Archived is a...      | Flag (`archivedAt`), not a fifth state, so an item keeps its state while archived                                                            | Proposed |
-| Where delete is       | From the Archive page only, so a stray click cannot destroy an active item                                                                   | Proposed |
-| Order inside a column | An integer `position`; a move names the target state and index                                                                               | Decided  |
-| Archived items        | Read-only. Only restore and delete work on them                                                                                              | Proposed |
-| Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. Lookup by it comes later                                                     | Decided  |
-| Titles                | Not unique. The `boardNumber` is how a person points at an item                                                                              | Decided  |
-| Reaching the service  | Through the tRPC context (`ctx.workItems`). `apps/api/src/composition.ts` builds the real one; `buildServer` takes an optional one for tests | Decided  |
-| Where data lives (M2) | In the API's memory, one store per `buildServer` call. A page refresh keeps items; an API restart empties the board                          | Decided  |
-| Position on create    | The server puts a new item at the end of its column. The client cannot choose a position; `move` (2d) does that                              | Decided  |
-| Position on move      | The index in the target column after the move. Past the end is clamped to the end; the schema rejects negatives                              | Decided  |
-| `updatedAt` on move   | Only the moved item gets a new one. A move to the place it already holds writes nothing                                                      | Decided  |
-| Partial update        | Only the fields sent change (`notes: ''` clears the notes). If nothing would differ, nothing is written                                      | Decided  |
-| Where input is judged | At the edge, by the shared schemas. `core` trusts its typed input and does not repeat the title rules                                        | Decided  |
-| Where tests live      | In a `test/` folder beside `src` in each package, not next to the code. The move is slice 2d.1                                               | Decided  |
+| Topic                 | Decision                                                                                                                                     | Status  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| States                | `backlog`, `todo`, `in_progress`, `blocked`, `done`                                                                                          | Decided |
+| Moving items          | Free movement between any states                                                                                                             | Decided |
+| Columns               | Fixed, one per state                                                                                                                         | Decided |
+| Archive               | Not on the main board. Lives on its own page or tab                                                                                          | Decided |
+| Delete                | A real delete exists, separate from archive                                                                                                  | Decided |
+| Users                 | One user for now                                                                                                                             | Decided |
+| Archived is a...      | Flag (`archivedAt`), not a fifth state, so an item keeps its state while archived                                                            | Decided |
+| Where delete is       | Only an archived item can be deleted, from the Archive tab, after a confirm step. `core` enforces "archive first"                            | Decided |
+| Order inside a column | An integer `position`; a move names the target state and index                                                                               | Decided |
+| Archived items        | Read-only: update and move throw `ConflictError`, even when nothing would change. Only restore and delete work on them                       | Decided |
+| Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. Lookup by it comes later                                                     | Decided |
+| Titles                | Not unique. The `boardNumber` is how a person points at an item                                                                              | Decided |
+| Reaching the service  | Through the tRPC context (`ctx.workItems`). `apps/api/src/composition.ts` builds the real one; `buildServer` takes an optional one for tests | Decided |
+| Where data lives (M2) | In the API's memory, one store per `buildServer` call. A page refresh keeps items; an API restart empties the board                          | Decided |
+| Position on create    | The server puts a new item at the end of its column. The client cannot choose a position; `move` (2d) does that                              | Decided |
+| Position on move      | The index in the target column after the move. Past the end is clamped to the end; the schema rejects negatives                              | Decided |
+| `updatedAt` on move   | Only the moved item gets a new one. A move to the place it already holds writes nothing                                                      | Decided |
+| Partial update        | Only the fields sent change (`notes: ''` clears the notes). If nothing would differ, nothing is written                                      | Decided |
+| Where input is judged | At the edge, by the shared schemas. `core` trusts its typed input and does not repeat the title rules                                        | Decided |
+| Where tests live      | In a `test/` folder beside `src` in each package, not next to the code. The move is slice 2d.1                                               | Decided |
+| Positions on archive  | The column closes the gap: what is left is renumbered 0, 1, 2... Only the archived item gets a new `updatedAt`                               | Decided |
+| Restore               | To the end of the column for the item's state, with a new `updatedAt`                                                                        | Decided |
+| Repeating             | Archiving an archived item, or restoring an active one, returns it as it is and writes nothing, so the first `archivedAt` is kept            | Decided |
+| Delete result         | `deleteWorkItem` returns the item it removed. Its `boardNumber` is never reused                                                              | Decided |
+| Archived list order   | Most recently archived first; at the same instant, the higher `boardNumber` first                                                            | Decided |
 
 ## Data objects (`packages/shared`)
 
@@ -83,28 +88,29 @@ interface WorkItemRepository {
 }
 ```
 
-The repository hands out copies, so changing an item you were given never changes what is stored. A new item's
-`position` is the highest active `position` in its column plus 1 (0 for an empty column); archived items don't
-count, because an archive leaves a gap that counting would collide with.
+The repository hands out copies, so changing an item you were given never changes what is stored. A new or
+restored item goes to the end of its column: the highest active `position` there plus 1 (0 for an empty column).
+Archived items don't count. Their stored `position` means nothing, and the column they left has been renumbered.
 
-| Function          | What it does                                                           |
-| ----------------- | ---------------------------------------------------------------------- |
-| `getBoard`        | Active (non-archived) items grouped by state and ordered by `position` |
-| `listArchived`    | Archived items                                                         |
-| `createWorkItem`  | New item at the end of its column, with the next `boardNumber`         |
-| `updateWorkItem`  | Change title or notes, set `updatedAt`                                 |
-| `moveWorkItem`    | Change state and position, renumbering the affected columns            |
-| `archiveWorkItem` | Set `archivedAt`; the item keeps its state                             |
-| `restoreWorkItem` | Clear `archivedAt`; the item returns to the end of its previous column |
-| `deleteWorkItem`  | Remove the item permanently                                            |
+| Function          | What it does                                                              |
+| ----------------- | ------------------------------------------------------------------------- |
+| `getBoard`        | Active (non-archived) items grouped by state and ordered by `position`    |
+| `listArchived`    | Archived items, most recently archived first                              |
+| `createWorkItem`  | New item at the end of its column, with the next `boardNumber`            |
+| `updateWorkItem`  | Change title or notes, set `updatedAt`                                    |
+| `moveWorkItem`    | Change state and position, renumbering the affected columns               |
+| `archiveWorkItem` | Set `archivedAt`; the item keeps its state, and its column closes the gap |
+| `restoreWorkItem` | Clear `archivedAt`; the item returns to the end of its previous column    |
+| `deleteWorkItem`  | Remove an archived item permanently, and return it                        |
 
-The reordering inside `moveWorkItem` is a pure function, `insertAt` in `reorder.ts`.
+The reordering is done by two pure functions in `reorder.ts`: `insertAt`, used by `moveWorkItem`, and
+`removeFrom`, used by `moveWorkItem` and `archiveWorkItem`.
 
 An `InMemoryWorkItemRepository` lives in `core` for tests and for the first working version of the app.
 
-Errors reuse `NotFoundError` and `ValidationError`. Editing or moving an archived item needs one new domain
-error, `ConflictError`, which `apps/api/src/errors.ts` must map to tRPC's `CONFLICT`. The exhaustive switch
-will refuse to compile until it does.
+An unknown id throws `NotFoundError`. A request that the item's current state does not allow (updating or moving
+an archived item, deleting an active one) throws `ConflictError`, which `apps/api/src/errors.ts` maps to tRPC's
+`CONFLICT` (HTTP 409).
 
 ## API (`apps/api`)
 
@@ -125,10 +131,11 @@ A `workItem` router beside `hello`. Each procedure uses the shared schemas for `
 
 - **Board page:** a column per state, one card per item showing `PK-n` and the title, with a form to add an item and controls
   to edit, move and archive.
-- **Archive page:** the archived items, each with Restore and Delete.
+- **Archive page:** the archived items, each with its number, title and column, and Restore and Delete. Delete
+  asks for a second click to confirm.
 - The two pages start as tabs held in component state. A router can come later if each page needs its own URL.
 - Moving starts with a simple control (a select or buttons). Drag and drop is a separate, later step.
-- Changes use TanStack Query mutations, then refresh the board.
+- Changes use TanStack Query mutations, then refresh the board and the archive.
 
 ## Order of work
 
@@ -177,8 +184,6 @@ Later milestones are unchanged: authentication (milestone 4) and a REST layer (m
 
 - **Position strategy.** Integer positions mean a move renumbers the items in the affected columns. That is
   simple and fine for one user. Fractional ordering avoids renumbering and may suit drag and drop better.
-- **Delete from the board.** Proposed: only from the Archive page. Changing it affects the UI only.
-- **Restore target.** Proposed: back to the end of the column the item was in when archived.
 - **Lookup by item number.** Later: a `getByNumber` on the repository, and move, archive and delete inputs that
   accept `PK-12` as well as an id. A zod transform can parse `pk-12` back to `12`.
 - **Numbers per board.** One board means one counter. With more boards or users it becomes per board.
