@@ -10,6 +10,8 @@ export function toTRPCCode(error: AnyDomainError): TRPC_ERROR_CODE_KEY {
       return 'FORBIDDEN';
     case 'VALIDATION':
       return 'BAD_REQUEST';
+    case 'CONFLICT':
+      return 'CONFLICT';
     default:
       return assertNever(error);
   }

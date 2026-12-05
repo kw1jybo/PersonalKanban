@@ -1,23 +1,29 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { WorkItemService } from '../src/work-item-service';
 import * as th from './test-fixtures';
-import { WorkItemIdSchema, type Board, type WorkItem } from '@personalkanban/shared';
-import { NotFoundError } from '../src/errors';
+import {
+  WorkItemIdSchema,
+  type Board,
+  type WorkItem,
+  type WorkItemState,
+} from '@personalkanban/shared';
+import { ConflictError, NotFoundError } from '../src/errors';
+import type { WorkItemRepository } from '../src/work-item-repository';
+
+interface ArchivedCase {
+  name: string;
+  state: WorkItemState;
+}
 
 describe('WorkItemService - move', () => {
+  let repository: WorkItemRepository;
   let service: WorkItemService;
   let setNow: (date: Date) => void;
   let initialBoard: Board;
 
   beforeEach(async () => {
-    ({ service, setNow } = th.makeTestService());
-    let j = 0;
-    // skip blocked state for a 0 item column.
-    for (const state of ['backlog', 'todo', 'in_progress', 'done'] as const) {
-      for (let i = 0; i < 3; i++, j++) {
-        await service.createWorkItem({ title: `Item ${state} ${String(j)}`, notes: '', state });
-      }
-    }
+    ({ repository, service, setNow } = th.makeTestService());
+    await th.fillBoardWithItems(service);
     setNow(th.FIXED_CLOCK_DATE_ARCHIVED());
     initialBoard = await service.getBoard();
   });
@@ -181,5 +187,24 @@ describe('WorkItemService - move', () => {
 
     const after = await service.getBoard();
     expect(after).toStrictEqual(initialBoard);
+  });
+
+  it.each<ArchivedCase>([
+    { name: 'to another column', state: 'done' },
+    { name: 'within its own column', state: 'todo' },
+  ])('fails to move an archived item $name', async ({ state }) => {
+    const itemToArchive = th.itemAt(initialBoard.todo, 1);
+    const archived = await service.archiveWorkItem({ id: itemToArchive.id });
+    const boardAfterArchive = await service.getBoard();
+
+    const result = service.moveWorkItem({ id: archived.id, state, position: 0 });
+
+    await expect(result).rejects.toThrow(ConflictError);
+    await expect(result).rejects.toThrow(`Work item ${archived.id} is archived`);
+
+    const stored = await repository.get(archived.id);
+    const boardAfterMove = await service.getBoard();
+    expect(stored).toStrictEqual(archived);
+    expect(boardAfterMove).toStrictEqual(boardAfterArchive);
   });
 });

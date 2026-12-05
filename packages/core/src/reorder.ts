@@ -1,4 +1,12 @@
-import type { WorkItem } from '@personalkanban/shared';
+import type { WorkItem, WorkItemId } from '@personalkanban/shared';
+
+/**
+ * Returns `column` without the item that has `id`, with the positions renumbered so no gap is left. Like
+ * `insertAt`, it changes nothing it is given.
+ */
+export function removeFrom(column: readonly WorkItem[], id: WorkItemId): WorkItem[] {
+  return column.filter((item) => item.id !== id).map((item, position) => ({ ...item, position }));
+}
 
 /**
  * Returns `column` with `item` placed at `index`, and every `position` set to its index in the result.

@@ -4,11 +4,11 @@ import { useState, type SubmitEvent } from 'react';
 import { COLUMN_LABELS } from './column-labels';
 import { parseAddItemForm } from './parse-add-item-form';
 import { useTRPC } from './trpc';
-import { useRefreshBoard } from './use-refresh-board';
+import { useRefreshWorkItems } from './use-refresh-work-items';
 
 export function AddItemForm() {
   const trpc = useTRPC();
-  const refreshBoard = useRefreshBoard();
+  const refreshWorkItems = useRefreshWorkItems();
   const [title, setTitle] = useState('');
   const [state, setState] = useState('backlog');
   const [formError, setFormError] = useState<string | undefined>(undefined);
@@ -18,7 +18,7 @@ export function AddItemForm() {
       // Returning the promise keeps the button disabled until the board has refreshed.
       onSuccess: async () => {
         setTitle('');
-        await refreshBoard();
+        await refreshWorkItems();
       },
     }),
   );

@@ -16,6 +16,9 @@ export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();
 export const FIXED_CLOCK_DATE_ARCHIVED = () => new Date('2026-02-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING_ARCHIVED = FIXED_CLOCK_DATE_ARCHIVED().toISOString();
 
+export const FIXED_CLOCK_DATE_RESTORED = () => new Date('2026-03-02T03:04:05.000Z');
+export const FIXED_CLOCK_DATE_STRING_RESTORED = FIXED_CLOCK_DATE_RESTORED().toISOString();
+
 type WorkItemOverrides = Omit<Partial<WorkItem>, 'id'> & { id?: string };
 
 export function makeWorkItem({ id = 'item-1', ...overrides }: WorkItemOverrides = {}): WorkItem {
@@ -84,4 +87,14 @@ export function withoutColumns(board: Board, excludedStates: readonly WorkItemSt
     copy[state] = [];
   }
   return copy;
+}
+
+export async function fillBoardWithItems(service: WorkItemService): Promise<void> {
+  let j = 0;
+  // skip blocked state for a 0 item column.
+  for (const state of ['backlog', 'todo', 'in_progress', 'done'] as const) {
+    for (let i = 0; i < 3; i++, j++) {
+      await service.createWorkItem({ title: `Item ${state} ${String(j)}`, notes: '', state });
+    }
+  }
 }

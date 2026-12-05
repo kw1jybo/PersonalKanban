@@ -3,8 +3,9 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { COLUMN_LABELS } from './column-labels';
 import { EditItemForm } from './EditItemForm';
+import { itemName } from './item-name';
 import { useTRPC } from './trpc';
-import { useRefreshBoard } from './use-refresh-board';
+import { useRefreshWorkItems } from './use-refresh-work-items';
 
 // Larger than any column. The API clamps a position past the end, so this means "put it last".
 const END_OF_COLUMN = Number.MAX_SAFE_INTEGER;
@@ -18,10 +19,15 @@ interface WorkItemCardProps {
 
 export function WorkItemCard({ item, index, columnSize }: WorkItemCardProps) {
   const trpc = useTRPC();
-  const refreshBoard = useRefreshBoard();
+  const refreshWorkItems = useRefreshWorkItems();
   const [isEditing, setIsEditing] = useState(false);
-  const moveItem = useMutation(trpc.workItem.move.mutationOptions({ onSuccess: refreshBoard }));
-  const name = `PK-${String(item.boardNumber)}`;
+  const moveItem = useMutation(trpc.workItem.move.mutationOptions({ onSuccess: refreshWorkItems }));
+  const archiveItem = useMutation(
+    trpc.workItem.archive.mutationOptions({ onSuccess: refreshWorkItems }),
+  );
+  // While one change is on its way, the card offers no other.
+  const isBusy = moveItem.isPending || archiveItem.isPending;
+  const name = itemName(item);
 
   const move = (state: WorkItemState, position: number) => {
     moveItem.mutate({ id: item.id, state, position });
@@ -54,6 +60,7 @@ export function WorkItemCard({ item, index, columnSize }: WorkItemCardProps) {
           onClick={() => {
             setIsEditing(true);
           }}
+          disabled={isBusy}
           aria-label={`Edit ${name}`}
         >
           Edit
@@ -63,7 +70,7 @@ export function WorkItemCard({ item, index, columnSize }: WorkItemCardProps) {
           onClick={() => {
             move(item.state, index - 1);
           }}
-          disabled={moveItem.isPending || index === 0}
+          disabled={isBusy || index === 0}
           aria-label={`Move ${name} up`}
         >
           ↑
@@ -73,7 +80,7 @@ export function WorkItemCard({ item, index, columnSize }: WorkItemCardProps) {
           onClick={() => {
             move(item.state, index + 1);
           }}
-          disabled={moveItem.isPending || index === columnSize - 1}
+          disabled={isBusy || index === columnSize - 1}
           aria-label={`Move ${name} down`}
         >
           ↓
@@ -83,7 +90,7 @@ export function WorkItemCard({ item, index, columnSize }: WorkItemCardProps) {
           onChange={(e) => {
             move(WorkItemStateSchema.parse(e.target.value), END_OF_COLUMN);
           }}
-          disabled={moveItem.isPending}
+          disabled={isBusy}
           aria-label={`Move ${name} to column`}
         >
           {WorkItemStateSchema.options.map((option) => (
@@ -92,8 +99,19 @@ export function WorkItemCard({ item, index, columnSize }: WorkItemCardProps) {
             </option>
           ))}
         </select>
+        <button
+          type="button"
+          onClick={() => {
+            archiveItem.mutate({ id: item.id });
+          }}
+          disabled={isBusy}
+          aria-label={`Archive ${name}`}
+        >
+          Archive
+        </button>
       </div>
       {moveItem.isError && <p role="alert">Error: {moveItem.error.message}</p>}
+      {archiveItem.isError && <p role="alert">Error: {archiveItem.error.message}</p>}
     </>
   );
 }

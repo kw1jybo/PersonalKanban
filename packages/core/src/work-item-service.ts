@@ -4,18 +4,50 @@ import type {
   MoveWorkItemInput,
   UpdateWorkItemInput,
   WorkItem,
+  WorkItemId,
+  WorkItemIdInput,
   WorkItemState,
 } from '@personalkanban/shared';
 import type { WorkItemDeps } from './deps';
-import { NotFoundError } from './errors';
-import { insertAt } from './reorder';
+import { ConflictError, NotFoundError } from './errors';
+import { insertAt, removeFrom } from './reorder';
 
 /** The items of one column, in board order. */
 function columnOf(items: readonly WorkItem[], state: WorkItemState): WorkItem[] {
   return items.filter((item) => item.state === state).sort((a, b) => a.position - b.position);
 }
 
+/** The position just past the last item of a column; 0 for an empty one. */
+function endOf(column: readonly WorkItem[]): number {
+  return column.reduce((highest, item) => Math.max(highest, item.position), -1) + 1;
+}
+
+/** Most recently archived first. Items archived at the same instant: higher board number first. */
+function byLatestArchived(a: WorkItem, b: WorkItem): number {
+  // `archivedAt` is typed `string | null`, but only archived items are sorted with this.
+  // ISO timestamps sort correctly as text.
+  return (b.archivedAt ?? '').localeCompare(a.archivedAt ?? '') || b.boardNumber - a.boardNumber;
+}
+
 export function createWorkItemService(deps: WorkItemDeps) {
+  /** The stored item with this id, archived or not. */
+  async function findExisting(id: WorkItemId): Promise<WorkItem> {
+    const existing = await deps.repository.get(id);
+    if (existing === undefined) {
+      throw new NotFoundError('Work item', id);
+    }
+    return existing;
+  }
+
+  /** The item with this id, for operations that archived items refuse. */
+  async function findActive(id: WorkItemId): Promise<WorkItem> {
+    const existing = await findExisting(id);
+    if (existing.archivedAt !== null) {
+      throw new ConflictError(`Work item ${id} is archived`);
+    }
+    return existing;
+  }
+
   async function getBoard(): Promise<Board> {
     const items = await deps.repository.list({ archived: false });
 
@@ -28,10 +60,14 @@ export function createWorkItemService(deps: WorkItemDeps) {
     };
   }
 
+  async function listArchived(): Promise<WorkItem[]> {
+    const items = await deps.repository.list({ archived: true });
+    return items.toSorted(byLatestArchived);
+  }
+
   async function createWorkItem(input: CreateWorkItemInput): Promise<WorkItem> {
     const active = await deps.repository.list({ archived: false });
-    const column = active.filter((item) => item.state === input.state);
-    const position = column.reduce((highest, item) => Math.max(highest, item.position), -1) + 1;
+    const position = endOf(columnOf(active, input.state));
     const now = deps.now().toISOString();
 
     const workItem: WorkItem = {
@@ -51,10 +87,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
   }
 
   async function updateWorkItem(input: UpdateWorkItemInput): Promise<WorkItem> {
-    const existing = await deps.repository.get(input.id);
-    if (existing === undefined) {
-      throw new NotFoundError('Work item', input.id);
-    }
+    const existing = await findActive(input.id);
 
     // `??` (not `||`) so that notes sent as '' clear the notes instead of being ignored.
     const title = input.title ?? existing.title;
@@ -71,10 +104,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
   }
 
   async function moveWorkItem(input: MoveWorkItemInput): Promise<WorkItem> {
-    const existing = await deps.repository.get(input.id);
-    if (existing === undefined) {
-      throw new NotFoundError('Work item', input.id);
-    }
+    const existing = await findActive(input.id);
 
     const active = await deps.repository.list({ archived: false });
     const source = columnOf(active, existing.state);
@@ -95,17 +125,73 @@ export function createWorkItemService(deps: WorkItemDeps) {
     }
 
     // Leaving a column closes the gap. Within one column, `targetAfter` has already renumbered it.
-    const sourceAfter = sameColumn
-      ? []
-      : source
-          .filter((item) => item.id !== existing.id)
-          .map((item, position) => ({ ...item, position }));
+    const sourceAfter = sameColumn ? [] : removeFrom(source, existing.id);
 
     await deps.repository.saveMany([...targetAfter, ...sourceAfter]);
     return { ...moved, position: newIndex };
   }
 
-  return { getBoard, createWorkItem, updateWorkItem, moveWorkItem };
+  async function archiveWorkItem(input: WorkItemIdInput): Promise<WorkItem> {
+    const existing = await findExisting(input.id);
+    // Already archived: no write, so the first `archivedAt` is kept.
+    if (existing.archivedAt !== null) {
+      return existing;
+    }
+
+    const now = deps.now().toISOString();
+    const archived: WorkItem = { ...existing, archivedAt: now, updatedAt: now };
+
+    // The items left behind close the gap. Only the archived item counts as edited.
+    const active = await deps.repository.list({ archived: false });
+    const remaining = removeFrom(columnOf(active, existing.state), existing.id);
+
+    await deps.repository.saveMany([archived, ...remaining]);
+    return archived;
+  }
+
+  async function restoreWorkItem(input: WorkItemIdInput): Promise<WorkItem> {
+    const existing = await findExisting(input.id);
+    // Already on the board: nothing to restore, so no write.
+    if (existing.archivedAt === null) {
+      return existing;
+    }
+
+    // Its old position means nothing now, so it joins the end of the column for its state.
+    const active = await deps.repository.list({ archived: false });
+    const restored: WorkItem = {
+      ...existing,
+      archivedAt: null,
+      position: endOf(columnOf(active, existing.state)),
+      updatedAt: deps.now().toISOString(),
+    };
+
+    await deps.repository.save(restored);
+    return restored;
+  }
+
+  /** Removes an archived item for good, and returns it as it was. */
+  async function deleteWorkItem(input: WorkItemIdInput): Promise<WorkItem> {
+    const existing = await findExisting(input.id);
+    // Archive first. `core` enforces this, so it does not depend on the screen.
+    if (existing.archivedAt === null) {
+      throw new ConflictError(`Work item ${input.id} is not archived`);
+    }
+
+    // No column to renumber: an archived item is not on the board.
+    await deps.repository.delete(existing.id);
+    return existing;
+  }
+
+  return {
+    getBoard,
+    listArchived,
+    createWorkItem,
+    updateWorkItem,
+    moveWorkItem,
+    archiveWorkItem,
+    restoreWorkItem,
+    deleteWorkItem,
+  };
 }
 
 export type WorkItemService = ReturnType<typeof createWorkItemService>;

@@ -92,7 +92,7 @@ input or output on the server and the web code stops compiling until it is updat
 
 1. `core` throws a `DomainError` subclass (for example `NotFoundError`). It has no idea what HTTP is.
 2. The middleware in `apps/api/src/trpc.ts` catches it and asks `toTRPCCode` in `apps/api/src/errors.ts` for
-   the matching transport code (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`).
+   the matching transport code (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, `CONFLICT`).
 3. That function ends in `assertNever`. Add a new error class and the code will not compile until you map it.
 4. The browser receives a normal tRPC error, and `useQuery` exposes it as `greeting.error`.
 
@@ -218,7 +218,7 @@ handler reaches through the context.
                                            through the repository
                                       3. .output(WorkItemSchema)             <-- packages/shared
         <-----------------------------------+
- AddItemForm.tsx   onSuccess: clear the title, then invalidateQueries(workItem.board)
+ AddItemForm.tsx   onSuccess: clear the title, then invalidateQueries(workItem)
  Board.tsx         refetches workItem.board, and the new card appears in its column
 ```
 
@@ -230,8 +230,8 @@ handler reaches through the context.
 | `workItem.create` | mutation | `POST /trpc/workItem.create` + a body | `useMutation` in `AddItemForm.tsx` |
 
 A query reads and may be repeated freely. A mutation changes data, so it is sent as a `POST` with the input as
-the JSON body. The browser refreshes the board by marking the cached `workItem.board` result stale
-(`invalidateQueries`), which makes `useQuery` fetch it again.
+the JSON body. The browser refreshes the board by marking every cached `workItem` result (the board and
+the archive) stale (`invalidateQueries`), which makes `useQuery` fetch what is on screen again.
 
 ### How the service reaches the handler
 
@@ -287,7 +287,7 @@ The road is the same again. What is new is that one request changes several stor
                                                                  then saves everything with saveMany
                                       3. .output(WorkItemSchema)             <-- packages/shared
         <-----------------------------------+
- WorkItemCard.tsx  onSuccess: refreshBoard()    --> apps/web/src/use-refresh-board.ts
+ WorkItemCard.tsx  onSuccess: refreshWorkItems() --> apps/web/src/use-refresh-work-items.ts
  Board.tsx         refetches workItem.board, and the cards appear in their new order
 ```
 
@@ -325,6 +325,51 @@ field, and also the form, which always sends both: pressing Save without typing 
 
 The title rules (trimmed, not blank, at most 120 characters) are applied by the schema in the browser and again
 at the API. `core` trusts what it is given and does not check them a second time.
+
+## A fourth request: a refused delete (`CONFLICT`)
+
+A request can be well formed and name a real item, and still not be allowed because of the item's current state.
+The screen offers Delete only on archived items, so this takes an out-of-date screen. For example, two windows
+show the Archive tab, PK-1 is restored in one, and Delete is then confirmed in the other before it has fetched
+the list again.
+
+```
+ BROWSER
+ apps/web/src/ArchivedItemRow.tsx
+   user presses "Yes, delete" on a row that is out of date
+   deleteItem.mutate({ id })
+        |
+   POST /trpc/workItem.delete   body {"id":"..."}
+        v
+                                    apps/api/src/work-item-router.ts
+                                      1. .input(WorkItemIdInputSchema)       <-- packages/shared
+                                         passes: the request is well formed
+                                      2. ctx.workItems.deleteWorkItem(input) --> packages/core
+                                           work-item-service.ts  the item is not archived, so it
+                                                                 throws ConflictError (errors.ts)
+                                                                 and deletes nothing
+                                    apps/api/src/trpc.ts
+                                      3. mapDomainErrors catches the error and asks
+                                         toTRPCCode                           --> apps/api/src/errors.ts
+                                         CONFLICT, sent as HTTP 409
+        <-----------------------------------+
+ ArchivedItemRow.tsx   deleteItem.isError: shows "Error: Work item <id> is not archived"
+```
+
+`onSuccess` does not run, so nothing is refreshed and the row stays out of date. It catches up when the list is
+next fetched: after another successful change, when the Archive tab is opened again, or when the browser tab
+becomes visible again. The message names the item's internal id, not its `PK-n` number.
+
+| Request                    | Refused when         | Message                          |
+| -------------------------- | -------------------- | -------------------------------- |
+| `workItem.update`, `.move` | the item is archived | `Work item <id> is archived`     |
+| `workItem.delete`          | the item is active   | `Work item <id> is not archived` |
+
+Archiving an archived item, or restoring an active one, is not refused. It returns the item as it is, so a double
+click is harmless.
+
+The rule lives in `core`, so it holds for any caller, not only this screen. `core` knows nothing about 409: in
+ASP.NET terms, `mapDomainErrors` is the exception filter that turns a domain exception into a status code.
 
 ## Running it
 

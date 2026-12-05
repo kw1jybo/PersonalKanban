@@ -3,7 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { parseEditItemForm } from './parse-edit-item-form';
 import { useTRPC } from './trpc';
-import { useRefreshBoard } from './use-refresh-board';
+import { useRefreshWorkItems } from './use-refresh-work-items';
 
 interface EditItemFormProps {
   item: WorkItem;
@@ -13,7 +13,7 @@ interface EditItemFormProps {
 // Mounted only while a card is being edited, so each edit starts from the item's current values.
 export function EditItemForm({ item, onClose }: EditItemFormProps) {
   const trpc = useTRPC();
-  const refreshBoard = useRefreshBoard();
+  const refreshWorkItems = useRefreshWorkItems();
   const [title, setTitle] = useState(item.title);
   const [notes, setNotes] = useState(item.notes);
   const [formError, setFormError] = useState<string | undefined>(undefined);
@@ -22,7 +22,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
     trpc.workItem.update.mutationOptions({
       // Close only after the board has the new values, so the card never flashes the old ones.
       onSuccess: async () => {
-        await refreshBoard();
+        await refreshWorkItems();
         onClose();
       },
     }),
