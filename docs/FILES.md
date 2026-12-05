@@ -118,26 +118,29 @@ transport codes. They are different files with different jobs.
 
 ## apps/web
 
-| File                                | Purpose                                                                                       |
-| ----------------------------------- | --------------------------------------------------------------------------------------------- |
-| `package.json`                      | Package manifest and the `dev`, `build`, `typecheck` and `test` scripts                       |
-| `tsconfig.json`                     | Extends the base config; adds DOM types and JSX; includes `src`, `test` and the Vite config   |
-| `index.html`                        | The page shell; loads `src/main.tsx`                                                          |
-| `vite.config.ts`                    | Dev server settings, including the `/trpc` proxy to the API on port 3000                      |
-| `src/main.tsx`                      | Starts React and sets up the query and tRPC providers                                         |
-| `src/trpc.ts`                       | Creates the typed tRPC client from `AppRouter`                                                |
-| `src/App.tsx`                       | The only screen: the add-item form above the board                                            |
-| `src/Board.tsx`                     | Loads `workItem.board` and shows one column per state, with a `WorkItemCard` for each item    |
-| `src/WorkItemCard.tsx`              | One item: number, title and notes, plus Edit, up and down buttons and a column select         |
-| `src/EditItemForm.tsx`              | The card's edit mode: title and notes, Save and Cancel; calls `workItem.update`               |
-| `src/AddItemForm.tsx`               | Title input and column select; checks them, calls `workItem.create`, then refreshes the board |
-| `src/use-refresh-board.ts`          | `useRefreshBoard()`: returns the function that marks the board stale after a change           |
-| `src/parse-edit-item-form.ts`       | Turns the edit form's strings into the changes for `workItem.update` or one friendly message  |
-| `src/form-messages.ts`              | The validation messages both form parsers show                                                |
-| `src/column-labels.ts`              | The display name for each state; a `Record` over every state, so a new state needs a label    |
-| `src/parse-add-item-form.ts`        | Turns the form's raw strings into a `CreateWorkItemInput` or one friendly message             |
-| `test/parse-add-item-form.test.ts`  | Tests for that function (plain Vitest; the components have no tests yet)                      |
-| `test/parse-edit-item-form.test.ts` | Tests for `parseEditItemForm`                                                                 |
+| File                                | Purpose                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `package.json`                      | Package manifest and the `dev`, `build`, `typecheck` and `test` scripts                                 |
+| `tsconfig.json`                     | Extends the base config; adds DOM types and JSX; includes `src`, `test` and the Vite config             |
+| `index.html`                        | The page shell; loads `src/main.tsx`                                                                    |
+| `vite.config.ts`                    | Dev server settings, including the `/trpc` proxy to the API on port 3000                                |
+| `src/main.tsx`                      | Starts React and sets up the query and tRPC providers                                                   |
+| `src/trpc.ts`                       | Creates the typed tRPC client from `AppRouter`                                                          |
+| `src/App.tsx`                       | The only screen: the Board and Archive tabs                                                             |
+| `src/ArchivePage.tsx`               | The Archive tab: loads `workItem.archived` and lists an `ArchivedItemRow` for each item                 |
+| `src/ArchivedItemRow.tsx`           | One archived item: number, title and column, with Restore, and Delete behind a confirm step             |
+| `src/item-name.ts`                  | `itemName(item)`: how an item is named on screen, such as `PK-3`                                        |
+| `src/Board.tsx`                     | Loads `workItem.board` and shows one column per state, with a `WorkItemCard` for each item              |
+| `src/WorkItemCard.tsx`              | One item: number, title and notes, plus Edit, up and down buttons, a column select and Archive          |
+| `src/EditItemForm.tsx`              | The card's edit mode: title and notes, Save and Cancel; calls `workItem.update`                         |
+| `src/AddItemForm.tsx`               | Title input and column select; checks them, calls `workItem.create`, then refreshes the board           |
+| `src/use-refresh-work-items.ts`     | `useRefreshWorkItems()`: returns the function that marks the board and the archive stale after a change |
+| `src/parse-edit-item-form.ts`       | Turns the edit form's strings into the changes for `workItem.update` or one friendly message            |
+| `src/form-messages.ts`              | The validation messages both form parsers show                                                          |
+| `src/column-labels.ts`              | The display name for each state; a `Record` over every state, so a new state needs a label              |
+| `src/parse-add-item-form.ts`        | Turns the form's raw strings into a `CreateWorkItemInput` or one friendly message                       |
+| `test/parse-add-item-form.test.ts`  | Tests for that function (plain Vitest; the components have no tests yet)                                |
+| `test/parse-edit-item-form.test.ts` | Tests for `parseEditItemForm`                                                                           |
 
 ## Keeping this file current
 

@@ -218,7 +218,7 @@ handler reaches through the context.
                                            through the repository
                                       3. .output(WorkItemSchema)             <-- packages/shared
         <-----------------------------------+
- AddItemForm.tsx   onSuccess: clear the title, then invalidateQueries(workItem.board)
+ AddItemForm.tsx   onSuccess: clear the title, then invalidateQueries(workItem)
  Board.tsx         refetches workItem.board, and the new card appears in its column
 ```
 
@@ -230,8 +230,8 @@ handler reaches through the context.
 | `workItem.create` | mutation | `POST /trpc/workItem.create` + a body | `useMutation` in `AddItemForm.tsx` |
 
 A query reads and may be repeated freely. A mutation changes data, so it is sent as a `POST` with the input as
-the JSON body. The browser refreshes the board by marking the cached `workItem.board` result stale
-(`invalidateQueries`), which makes `useQuery` fetch it again.
+the JSON body. The browser refreshes the board by marking every cached `workItem` result (the board and
+the archive) stale (`invalidateQueries`), which makes `useQuery` fetch what is on screen again.
 
 ### How the service reaches the handler
 
@@ -287,7 +287,7 @@ The road is the same again. What is new is that one request changes several stor
                                                                  then saves everything with saveMany
                                       3. .output(WorkItemSchema)             <-- packages/shared
         <-----------------------------------+
- WorkItemCard.tsx  onSuccess: refreshBoard()    --> apps/web/src/use-refresh-board.ts
+ WorkItemCard.tsx  onSuccess: refreshWorkItems() --> apps/web/src/use-refresh-work-items.ts
  Board.tsx         refetches workItem.board, and the cards appear in their new order
 ```
 
