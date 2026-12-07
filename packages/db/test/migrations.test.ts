@@ -1,0 +1,119 @@
+import { WorkItemSchema, WorkItemStateSchema, type WorkItem } from '@personalkanban/shared';
+import { sql } from 'kysely';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openDatabase, type Db } from '../src/database';
+import { migrateToLatest } from '../src/migrate';
+import * as th from './test-fixtures';
+
+describe('migrateToLatest', () => {
+  let db: Db;
+
+  // An empty database that has not been migrated yet. It is gone when the connection closes.
+  beforeEach(() => {
+    db = openDatabase(':memory:');
+  });
+
+  afterEach(async () => {
+    await db.destroy();
+  });
+
+  it('creates the tables and their columns', async () => {
+    await migrateToLatest(db);
+
+    const tables = await db.introspection.getTables();
+
+    // The names as they are in the database: snake_case.
+    const found = tables.map((table) => ({
+      name: table.name,
+      columns: table.columns.map((column) => column.name),
+    }));
+    expect(found).toStrictEqual([
+      { name: 'board_counter', columns: ['id', 'last_number'] },
+      {
+        name: 'work_items',
+        columns: [
+          'id',
+          'board_number',
+          'title',
+          'notes',
+          'state',
+          'position',
+          'created_at',
+          'updated_at',
+          'archived_at',
+        ],
+      },
+    ]);
+  });
+
+  it('starts the board counter at 0, in one row', async () => {
+    await migrateToLatest(db);
+
+    const rows = await db.selectFrom('boardCounter').selectAll().execute();
+
+    expect(rows).toStrictEqual([{ id: 1, lastNumber: 0 }]);
+  });
+
+  it('changes nothing when it is run again', async () => {
+    await migrateToLatest(db);
+    const item = th.makeWorkItem();
+    await db.insertInto('workItems').values(item).execute();
+    await db.updateTable('boardCounter').set({ lastNumber: 7 }).execute();
+
+    await migrateToLatest(db);
+
+    const items = await db.selectFrom('workItems').selectAll().execute();
+    const counter = await db.selectFrom('boardCounter').selectAll().execute();
+    expect(items).toStrictEqual([item]);
+    expect(counter).toStrictEqual([{ id: 1, lastNumber: 7 }]);
+  });
+
+  it('rejects when a migration fails', async () => {
+    // A table is already in the way of the first migration.
+    await sql`create table work_items (id text)`.execute(db);
+
+    const migrating = migrateToLatest(db);
+
+    await expect(migrating).rejects.toThrow(/already exists/);
+  });
+
+  // The migration keeps its own copy of the list of states. This fails if `shared` gains one that no
+  // migration has told the database about.
+  it.each(WorkItemStateSchema.options)('lets an item be stored as %s', async (state) => {
+    await migrateToLatest(db);
+    const item: WorkItem = { ...th.makeWorkItem(), state };
+
+    await db.insertInto('workItems').values(item).execute();
+
+    const items = await db.selectFrom('workItems').selectAll().execute();
+    expect(items).toStrictEqual([item]);
+  });
+
+  it('refuses a state that is not one of them', async () => {
+    await migrateToLatest(db);
+    const item = { ...th.makeWorkItem(), state: 'nope' as never };
+
+    const inserting = db.insertInto('workItems').values(item).execute();
+
+    await expect(inserting).rejects.toThrow(/CHECK constraint failed/);
+  });
+
+  it('refuses two items with the same board number', async () => {
+    await migrateToLatest(db);
+    const first = th.makeWorkItem();
+    await db.insertInto('workItems').values(first).execute();
+    const second: WorkItem = { ...first, id: WorkItemSchema.shape.id.parse('item-2') };
+
+    const inserting = db.insertInto('workItems').values(second).execute();
+
+    await expect(inserting).rejects.toThrow(/UNIQUE constraint failed/);
+  });
+
+  it('refuses a second board counter', async () => {
+    await migrateToLatest(db);
+
+    const inserting = db.insertInto('boardCounter').values({ id: 2, lastNumber: 0 }).execute();
+
+    await expect(inserting).rejects.toThrow(/CHECK constraint failed/);
+  });
+});

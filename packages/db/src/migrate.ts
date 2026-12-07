@@ -1,0 +1,25 @@
+import { Migrator } from 'kysely/migration';
+import type { Db } from './database';
+import * as createTables from './migrations/001-create-tables';
+
+// Run in name order, which is why each name starts with a number. Add a migration by adding a file and a line.
+const MIGRATIONS = {
+  '001-create-tables': createTables,
+};
+
+/**
+ * Brings the database up to date: runs every migration it has not had yet, and nothing else. Safe to call
+ * every time the app starts; on an up-to-date database it does nothing.
+ */
+export async function migrateToLatest(db: Db): Promise<void> {
+  const migrator = new Migrator({
+    db,
+    provider: { getMigrations: () => Promise.resolve(MIGRATIONS) },
+  });
+
+  const { error } = await migrator.migrateToLatest();
+  if (error !== undefined) {
+    // Kysely types the error as `unknown`; keep a real Error when it is one.
+    throw error instanceof Error ? error : new Error('Migration failed', { cause: error });
+  }
+}
