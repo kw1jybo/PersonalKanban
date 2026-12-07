@@ -25,6 +25,14 @@ A reference for reading this codebase with C# habits. It maps the pieces this pr
 | `OrderByDescending().ThenByDescending()`                                 | `toSorted((a, b) => b.title.localeCompare(a.title) \|\| b.position - a.position)`: a tie gives `0`, so `\|\|` tries the next key                                                         |
 | A class library shared by server and client (Blazor WebAssembly)         | `packages/core` is plain TypeScript, so the browser imports `applyMove` from it. The server and the screen run the same reorder rules                                                    |
 | A DTO that is not yet validated, and the domain object you build from it | `z.input` and `z.infer` of one schema. tRPC types `mutate` arguments as the input (a plain `string` id); `MoveWorkItemInputSchema.parse(variables)` gives the output with the branded id |
+| EF Core, or Dapper                                                       | Kysely: a typed query builder. You write the query, as with Dapper, and the compiler checks the table and column names, as with LINQ. Nothing tracks changes                             |
+| `DbContext` with its `DbSet<T>` properties                               | `interface Database { workItems: WorkItem; ... }`, a type only. The `Kysely<Database>` object is what you query                                                                          |
+| `[Column("board_number")]` or a naming convention                        | `CamelCasePlugin`: `boardNumber` in code is `board_number` in the database                                                                                                               |
+| EF migrations and `Database.Migrate()`                                   | Hand-written files with an `up` function, listed in `migrate.ts` and run by `migrateToLatest(db)`. Nothing is generated from the model                                                   |
+| Materialized entities you trust                                          | `WorkItemSchema.parse(row)` on every read: the row type is only a compile-time claim                                                                                                     |
+| `BeginTransaction`, `Commit`, `Rollback`                                 | `db.transaction().execute(async (transaction) => ...)`: commits when the function returns, rolls back if it throws                                                                       |
+| `using` or `Dispose` for a connection                                    | `await db.destroy()`, called by hand                                                                                                                                                     |
+| An abstract test class with an abstract factory method                   | `describeWorkItemRepository(name, makeRepository)`: a function that declares the tests, called once per implementation                                                                   |
 
 ## Two shifts that explain most of it
 
@@ -33,7 +41,7 @@ A reference for reading this codebase with C# habits. It maps the pieces this pr
    like `getBoard`.
 2. **Validation happens at the edges.** In C# the deserializer produces typed objects you can trust. Here, JSON
    enters at the API boundary, zod checks it once, and after that the types are trusted all the way through
-   `core`.
+   `core`. The database is an edge too, so rows are parsed as they are read.
 
 ## Objects are shapes, not classes
 
@@ -89,6 +97,7 @@ const raw: WorkItemId = 'abc'; // compile error: a plain string is not a WorkIte
 | A negative index throws                         | `toSpliced(-1, 0, x)` counts from the end, so it inserts before the last item. Clamp first.                                                                      |
 | Each test gets fresh data automatically         | An array built in the body of `describe` is shared by every test in it. Build it in `beforeEach`, or one test's damage can hide a bug from the next.             |
 | `using static` for test helpers                 | The reverse: `import * as th from './test-fixtures'` keeps a `th.` prefix on every helper (allowed for fixtures only).                                           |
+| `await Assert.ThrowsAsync<T>(...)`              | `await expect(promise).rejects.toThrow(/part of the message/)`. Keep the `await`, or the test does not wait for the check.                                       |
 
 ## Classes in TypeScript
 
@@ -105,3 +114,33 @@ const raw: WorkItemId = 'abc'; // compile error: a plain string is not a WorkIte
 
 Dependency injection, interfaces, repository and service layers, and testing against a contract all carry over.
 What changes is the syntax and the default building block: a function and a plain object, not a class.
+
+## When VS Code shows errors that may not exist
+
+The editor checks your code with its own long-running processes, which can fall behind the files on disk, much
+like stale IntelliSense errors in Visual Studio. The command line starts fresh each time, so trust it.
+
+**First, find out whether the error is real.** From the repository root:
+
+```powershell
+pnpm typecheck
+```
+
+```powershell
+pnpm lint
+```
+
+If either reports the error, it is real: fix the code. If both are clean, the editor is stale. Try these in
+order, and stop when the error goes. Commands are run from the Command Palette (`Ctrl+Shift+P`) with a `.ts`
+file open.
+
+1. **Restart the process that reported it.** The Problems panel labels each error with its source:
+   - `ts(2345)` comes from TypeScript: run **TypeScript: Restart TS Server**.
+   - `eslint(...)` comes from ESLint: run **ESLint: Restart ESLint Server**.
+2. **Did a package or dependency change** (a new workspace, a new `exports` entry, a branch switch)? Run
+   `pnpm install`, then restart both servers.
+3. **Check the TypeScript version.** VS Code ships its own, which may not match the project's. Run
+   **TypeScript: Select TypeScript Version** and pick **Use Workspace Version**.
+4. **Run Developer: Reload Window.** This restarts every extension, like closing and reopening the solution.
+5. **Check which folder is open.** Open `PersonalKanban` itself, not its parent or one of its subfolders, so the
+   tools find the right `tsconfig.json` and `eslint.config.js`.

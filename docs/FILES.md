@@ -1,6 +1,6 @@
 # Files
 
-A guide to what each file in the repository is for. The project is a pnpm workspace with two apps and two
+A guide to what each file in the repository is for. The project is a pnpm workspace with two apps and three
 packages. See `README.md` for the overall design and `docs/ENVIRONMENT.md` for tooling and dependencies. `docs/FLOW.md` follows one request through the pieces.
 
 ## How the pieces fit
@@ -10,17 +10,22 @@ apps/web  --(type-only import of AppRouter)-->  apps/api  -->  packages/core  --
  browser                                          server        plain logic         schemas and types
     |                                                              ^
     +--(imports applyMove, the one function it shares)-------------+
+
+packages/db  -->  packages/core  (the repository interface)  and  packages/shared
+ SQLite storage; nothing imports it yet (slice 3b connects it to apps/api)
 ```
 
 - `packages/shared` defines the data shapes once, as zod schemas, and infers the TypeScript types from them.
 - `packages/core` holds the logic and domain errors. It knows nothing about HTTP.
+- `packages/db` stores work items in SQLite, behind `core`'s `WorkItemRepository` interface.
 - `apps/api` exposes `core` over the network with Fastify and tRPC.
 - `apps/web` is the React app. It imports only the _type_ of the API's router, so nothing server-side
   reaches the browser. It also uses `core` for one thing: `applyMove`, so the screen shows a dragged card
   with the same rules the server will apply.
 
 Each package has an `index.ts` that is its public entry point (the `exports` field in its `package.json`
-points at it). Other packages may import only what `index.ts` re-exports.
+points at it). Other packages may import only what `index.ts` re-exports. There is one exception, for tests:
+`core` also exports `@personalkanban/core/repository-contract`, so `db` can run the repository contract.
 
 In each workspace, `src/` holds only app code. Tests, test helpers and the repository contract live in a
 `test/` folder beside it, which mirrors the folders inside `src/`.
@@ -77,7 +82,7 @@ In each workspace, `src/` holds only app code. Tests, test helpers and the repos
 
 | File                                                                                                                                                                                   | Purpose                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `package.json`                                                                                                                                                                         | Package manifest                                                                                                                                                                                                                                                                                          |
+| `package.json`                                                                                                                                                                         | Package manifest; also exports the repository contract as `./repository-contract`                                                                                                                                                                                                                         |
 | `tsconfig.json`                                                                                                                                                                        | Extends the base config; includes `src` and `test`                                                                                                                                                                                                                                                        |
 | `src/deps.ts`                                                                                                                                                                          | What the work-item service is handed: `Clock`, `IdGenerator` and `WorkItemDeps`                                                                                                                                                                                                                           |
 | `src/index.ts`                                                                                                                                                                         | Public entry point; re-exports the errors, `greet`, the dependency types, the repository and the service                                                                                                                                                                                                  |
@@ -88,12 +93,27 @@ In each workspace, `src/` holds only app code. Tests, test helpers and the repos
 | `src/reorder.ts`                                                                                                                                                                       | `applyMove(board, move)`: the board as it will look after a move, used by the service and by the web app; built on `insertAt(column, item, index)` and `removeFrom(column, id)`, which put an item into a column or take one out and renumber the positions. All pure: they change nothing they are given |
 | `src/work-item-service.ts`                                                                                                                                                             | `createWorkItemService(deps)`: `getBoard` (items grouped by state), `listArchived` (newest first), `createWorkItem`, `updateWorkItem`, `moveWorkItem`, `archiveWorkItem`, `restoreWorkItem` and `deleteWorkItem` (archived items only)                                                                    |
 | `test/hello.test.ts`                                                                                                                                                                   | Tests for `greet`                                                                                                                                                                                                                                                                                         |
-| `test/work-item-repository.contract-test.ts`                                                                                                                                           | `describeWorkItemRepository`: the shared tests every repository implementation must pass; not run on its own                                                                                                                                                                                              |
+| `test/work-item-repository.contract-test.ts`                                                                                                                                           | `describeWorkItemRepository(name, makeRepository)`: the shared tests every repository implementation must pass; not run on its own                                                                                                                                                                        |
 | `test/in-memory-work-item-repository.test.ts`                                                                                                                                          | Runs the repository contract against the in-memory implementation                                                                                                                                                                                                                                         |
 | `test/test-fixtures.ts`                                                                                                                                                                | Test-only helpers: `makeWorkItem`, `itemAt`, `withoutColumns`, `fillBoardWithItems`, a counting id generator, a fixed clock and `makeTestService` (repository, service and a movable clock); imported as `th`                                                                                             |
 | `test/reorder.test.ts`                                                                                                                                                                 | Tests for `insertAt`                                                                                                                                                                                                                                                                                      |
 | `test/reorder.apply-move.test.ts`                                                                                                                                                      | Tests for `applyMove`, on a ready-made board: within a column, to another column, into an empty one, past the end, to its own place, an unknown id                                                                                                                                                        |
 | `test/work-item-service.get-board.test.ts`, `.create.test.ts`, `.update.test.ts`, `.move.test.ts`, `.archive.test.ts`, `.restore.test.ts`, `.list-archived.test.ts`, `.delete.test.ts` | Tests for the service, one file per operation, each built from `makeTestService()`                                                                                                                                                                                                                        |
+
+## packages/db
+
+| File                                       | Purpose                                                                                                                    |
+| ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `package.json`                             | Package manifest; depends on `core`, `shared`, `kysely` and `better-sqlite3`                                               |
+| `tsconfig.json`                            | Extends the base config; includes `src`, `test` and Node types                                                             |
+| `src/index.ts`                             | Public entry point; re-exports `openDatabase`, `migrateToLatest`, the repository and the database types                    |
+| `src/database.ts`                          | The `Database` table types and `openDatabase(filename)`: Kysely over better-sqlite3, mapping camelCase names to snake_case |
+| `src/migrate.ts`                           | `migrateToLatest(db)`: runs the migrations the database has not had yet, listed here by name                               |
+| `src/migrations/001-create-tables.ts`      | Creates `work_items` and the one-row `board_counter`                                                                       |
+| `src/sqlite-work-item-repository.ts`       | `SqliteWorkItemRepository`: the repository interface over those tables; parses every row it reads                          |
+| `test/migrations.test.ts`                  | Tests for the migrations: tables, columns, constraints and running twice                                                   |
+| `test/sqlite-work-item-repository.test.ts` | Runs the repository contract on `:memory:`, plus rollback, damaged rows and reopening a file                               |
+| `test/test-fixtures.ts`                    | Test-only helper `makeWorkItem(overrides)`; imported as `th`                                                               |
 
 ## apps/api
 

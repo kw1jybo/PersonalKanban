@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./repository-contract": "./test/work-item-repository.contract-test.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -43,7 +43,9 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `@trpc/client` | ^11.19.0 | apps/web | Browser-side tRPC client. |
 | `@trpc/server` | ^11.19.0 | apps/api, apps/web | tRPC router and procedures on the API. The web app uses it for types only. |
 | `@trpc/tanstack-react-query` | ^11.19.0 | apps/web | tRPC integration that exposes procedures as TanStack Query options. |
+| `better-sqlite3` | ^13.2.0 | packages/db | SQLite driver for the db package: a synchronous, native binding with prebuilt binaries. |
 | `fastify` | ^5.12.5 | apps/api | HTTP server for the API. |
+| `kysely` | ^0.29.9 | packages/db | Type-safe SQL query builder for the db package; the table types come from the shared work-item schema. |
 | `react` | ^19.3.0 | apps/web | UI library for the web app. |
 | `react-dom` | ^19.3.0 | apps/web | React renderer for the browser. |
 | `zod` | ^4.6.5 | apps/api, packages/shared | Runtime schemas; the TypeScript types are inferred from them. |
@@ -53,7 +55,8 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | Package | Range | Used by | Purpose |
 | --- | --- | --- | --- |
 | `@eslint/js` | ^10.0.1 | root | ESLint's recommended base rules. |
-| `@types/node` | ^22.20.5 | apps/api | Node.js type definitions for the API. |
+| `@types/better-sqlite3` | ^9.6.0 | packages/db | Type definitions for better-sqlite3. |
+| `@types/node` | ^22.20.5 | apps/api, packages/db | Node.js type definitions for the API and the db package. |
 | `@types/react` | ^19.3.0 | apps/web | React type definitions. |
 | `@types/react-dom` | ^19.3.0 | apps/web | React DOM type definitions. |
 | `@vitejs/plugin-react` | ^6.1.2 | apps/web | React support (JSX transform, fast refresh) for Vite. |
@@ -66,7 +69,7 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `typescript` | ~6.0.3 | root | Compiler used for type checking only (noEmit). Pinned below 6.1 because typescript-eslint does not yet support 7.0. |
 | `typescript-eslint` | ^8.71.1 | root | TypeScript parser and rules for ESLint. |
 | `vite` | ^8.3.3 | apps/web | Dev server and bundler for the web app. |
-| `vitest` | ^5.0.3 | apps/api, apps/web, packages/core, packages/shared | Test runner for the API, the web app's plain functions and the packages. |
+| `vitest` | ^5.0.3 | apps/api, apps/web, packages/core, packages/db, packages/shared | Test runner for the API, the web app's plain functions and the packages. |
 
 ### Environment variables
 
