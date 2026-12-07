@@ -20,7 +20,7 @@ does what at each step. For a per-file reference see `docs/FILES.md`.
 Dependencies point one way: `web` and `api` use `shared`; `api` uses `core`; `core` uses `shared`. `shared`
 uses nothing in the repo. `web` never imports server code. It imports only the _type_ of the API's router.
 Since slice 2f `web` also uses `core`, for one pure function (`applyMove`); see "A fifth request" below.
-There is also `packages/db` (SQLite storage), which no request reaches yet; see "Behind the repository".
+`api` also uses `packages/db`, which stores the work items in SQLite; see "Behind the repository".
 
 Two files are both called `hello.ts`, and they do different jobs:
 
@@ -240,26 +240,22 @@ the archive) stale (`invalidateQueries`), which makes `useQuery` fetch what is o
 The handler is one line, `ctx.workItems.createWorkItem(input)`. The service comes from the **context**, the same
 per-request object that already carried `userId`:
 
-1. `apps/api/src/composition.ts` builds the one real service: the in-memory repository, the real clock and a
+1. `apps/api/src/composition.ts` builds the one real service: the SQLite repository, the real clock and a
    `randomUUID` id generator. It is the only place that knows the real implementations, like the service
    registrations in `Program.cs`.
-2. `buildServer` in `server.ts` calls it (or takes a service from the test that is building the server) and gives
-   it to `makeCreateContext` in `fastify-context.ts`.
+2. `buildServer` in `server.ts` calls it once, at startup (or takes a service from the test that is building the
+   server) and gives the service to `makeCreateContext` in `fastify-context.ts`.
 3. `makeCreateContext(workItems)` returns the function Fastify calls for each request. That inner function builds
    `{ userId, workItems }`, so every request sees the same service.
 
 A module-level singleton would be simpler to write, but every test would share one store and nothing could swap
-it. With this shape each `buildServer` call gets a fresh, empty store, which is why every API test starts with an
-empty board.
+it. With this shape each `buildServer` call without a database file gets a fresh, empty store, which is why every
+API test starts with an empty board.
 
 ### Where the data lives
 
-In the API process's memory, so for now:
-
-- a page refresh keeps the items, because the browser asks the API again;
-- restarting the API empties the board.
-
-The SQLite repository that will replace it already exists (see "Behind the repository"); slice 3b connects it.
+In a SQLite file, `dev.db` at the repository root unless `DATABASE_URL` names another. A page refresh and an API
+restart both keep the items. To start over, stop the API and delete the file.
 
 ### Why the form is checked twice
 
@@ -442,8 +438,22 @@ tRPC types the arguments of `mutate` as the schema's **input**, where the id is 
 
 ## Behind the repository: SQLite (`packages/db`)
 
-No request reaches this yet: `composition.ts` still builds the in-memory repository. Slice 3b changes that
-wiring, and nothing in `core` or the router has to know.
+Every work item request ends here. Switching from the in-memory repository to this one changed only the wiring:
+nothing in `core` or the router had to know.
+
+At startup:
+
+```
+ apps/api/src/main.ts          databaseFile(env.DATABASE_URL)     env.ts: "file:./dev.db" --> full path
+                               buildServer({ databaseFile })
+ apps/api/src/server.ts        createAppServices(file)            once, before listening
+                               app.addHook('onClose', close)      closes the database with the app
+ apps/api/src/composition.ts   open, migrate, build the repository and the service
+```
+
+A relative path is taken from the repository root, because `pnpm dev` runs the API from inside `apps/api`.
+
+Inside `packages/db`:
 
 ```
  openDatabase(filename)             database.ts   Kysely over better-sqlite3
@@ -482,4 +492,4 @@ versions run the same tests. SQLite is the stricter of the two: it refuses a dup
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000
 (`/health` returns `{ "status": "ok" }`). Edits reload automatically: the API restarts and the browser
-refreshes. See `docs/ENVIRONMENT.md` for setup.
+refreshes, and the board is still there. See `docs/ENVIRONMENT.md` for setup.
