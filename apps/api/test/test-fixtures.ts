@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { createWorkItemService, InMemoryWorkItemRepository } from '@personalkanban/core';
+import {
+  createWorkItemService,
+  InMemoryWorkItemRepository,
+  type Clock,
+  type WorkItemService,
+} from '@personalkanban/core';
 import {
   BoardSchema,
   WorkItemIdSchema,
@@ -21,6 +26,15 @@ export const FIXED_CLOCK_DATE_STRING_ARCHIVED = FIXED_CLOCK_DATE_ARCHIVED().toIS
 export const FIXED_CLOCK_DATE_RESTORED = () => new Date('2026-03-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING_RESTORED = FIXED_CLOCK_DATE_RESTORED().toISOString();
 
+/** An empty in-memory service. */
+export function makeTestService(now: Clock = FIXED_CLOCK_DATE): WorkItemService {
+  return createWorkItemService({
+    repository: new InMemoryWorkItemRepository(),
+    now,
+    newId: () => WorkItemIdSchema.parse(randomUUID()),
+  });
+}
+
 export interface TestApp {
   app: FastifyInstance;
   /** Moves the server's clock, so a test can tell `createdAt` from a later `updatedAt`. */
@@ -33,11 +47,7 @@ export interface TestApp {
  */
 export async function makeTestApp(): Promise<TestApp> {
   let current = FIXED_CLOCK_DATE();
-  const workItemService = createWorkItemService({
-    repository: new InMemoryWorkItemRepository(),
-    now: () => current,
-    newId: () => WorkItemIdSchema.parse(randomUUID()),
-  });
+  const workItemService = makeTestService(() => current);
   const app = await buildServer({ logLevel: 'silent', workItemService });
 
   return {
