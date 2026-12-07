@@ -177,10 +177,27 @@ It changes no behaviour.
 - A SQLite implementation of `WorkItemRepository`, with migrations, behind the same interface.
 - `DATABASE_URL` (already reserved in `.env.example`) selects the database. Postgres for production later.
 - The repository tests run against both the in-memory and SQLite versions.
-- Choosing the database library is deferred to here. The open question is how the table definitions relate
-  to the shared schemas, so the "one type from database to browser" goal holds. Candidates are Drizzle
-  (table types, plus zod schema generation) and Kysely. The repository interface keeps the choice contained.
 - Dependency and environment changes follow the rules in `docs/ENVIRONMENT.md`.
+
+**Decisions (slice 3a):**
+
+| Decision             | Choice                                                                                                                                                                   |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Query library        | Kysely over better-sqlite3. Drizzle was the other candidate; Kysely keeps the table type derived from the shared schema, with no second definition                       |
+| Where the code lives | A new workspace package, `packages/db`. It depends on `core` (for the interface) and `shared`; `core` knows nothing about it                                             |
+| Table types          | The `work_items` table is typed as `WorkItem`, inferred from the zod schema. A `CamelCasePlugin` maps `boardNumber` to `board_number`, so no row type is written by hand |
+| Reading rows         | Each row is parsed with `WorkItemSchema` on the way out, so a bad row in the file fails loudly instead of reaching the screen                                            |
+| Migrations           | Kysely's migrator, with the migrations in TypeScript files in `packages/db/src/migrations`                                                                               |
+| Sharing the contract | `core` exports its repository contract tests as `@personalkanban/core/repository-contract`, so the SQLite repository must pass the same tests as the in-memory one       |
+| Board numbers        | A one-row counter table, so a number is never reused after a delete                                                                                                      |
+
+**Slices:**
+
+| Slice | Goal                                                                                     |
+| ----- | ---------------------------------------------------------------------------------------- |
+| 3a    | The SQLite repository in `packages/db`, passing the contract. Not wired into the API yet |
+| 3b    | `DATABASE_URL`, the composition root and the docs: the API stores items in a file        |
+| 3c    | Serialize writes, so two creates at once cannot get the same position                    |
 
 Later milestones are unchanged: authentication (milestone 4) and a REST layer (milestone 5).
 

@@ -20,6 +20,7 @@ does what at each step. For a per-file reference see `docs/FILES.md`.
 Dependencies point one way: `web` and `api` use `shared`; `api` uses `core`; `core` uses `shared`. `shared`
 uses nothing in the repo. `web` never imports server code. It imports only the _type_ of the API's router.
 Since slice 2f `web` also uses `core`, for one pure function (`applyMove`); see "A fifth request" below.
+There is also `packages/db` (SQLite storage), which no request reaches yet; see "Behind the repository".
 
 Two files are both called `hello.ts`, and they do different jobs:
 
@@ -258,7 +259,7 @@ In the API process's memory, so for now:
 - a page refresh keeps the items, because the browser asks the API again;
 - restarting the API empties the board.
 
-Milestone 3 replaces the in-memory repository with SQLite behind the same interface and the same contract tests.
+The SQLite repository that will replace it already exists (see "Behind the repository"); slice 3b connects it.
 
 ### Why the form is checked twice
 
@@ -438,6 +439,44 @@ in the same task, before the browser paints.
 tRPC types the arguments of `mutate` as the schema's **input**, where the id is a plain `string`.
 `applyMove` wants the parsed type, with the branded `WorkItemId`. `onMutate` parses the variables with
 `MoveWorkItemInputSchema` first, the same input-versus-output split as `GreetInput` earlier in this file.
+
+## Behind the repository: SQLite (`packages/db`)
+
+No request reaches this yet: `composition.ts` still builds the in-memory repository. Slice 3b changes that
+wiring, and nothing in `core` or the router has to know.
+
+```
+ openDatabase(filename)             database.ts   Kysely over better-sqlite3
+ migrateToLatest(db)                migrate.ts    runs the migrations this database has not had
+ new SqliteWorkItemRepository(db)                 same WorkItemRepository interface as the in-memory one
+
+ save(item)         insert, or update the row with the same id        boardNumber  --> board_number
+ get(id), list()    select, then WorkItemSchema.parse on each row     board_number --> boardNumber
+ saveMany(items)    one transaction: all of them or none
+ nextBoardNumber()  add 1 to board_counter and return it, in one statement
+```
+
+### Where the row type comes from
+
+`Database` in `database.ts` says the `workItems` table holds `WorkItem`, the type inferred from the zod schema.
+So there is no row class and no mapping code, and a query naming a column that is not a `WorkItem` field does
+not compile. The `CamelCasePlugin` converts the names in both directions.
+
+That type is a claim the compiler cannot check: it never sees the file. So every row read is parsed with
+`WorkItemSchema`, and a damaged row throws at the repository instead of reaching the screen.
+
+### Migrations are history
+
+A migration describes what was done to databases that already exist, so it is not edited after it has run.
+`001-create-tables.ts` therefore has its own copy of the list of states, as a `CHECK` constraint, instead of
+importing `WorkItemStateSchema`. Adding a state means writing a new migration (in SQLite, changing a `CHECK`
+means rebuilding the table), and `migrations.test.ts` fails until there is one.
+
+### One contract, two implementations
+
+`describeWorkItemRepository` takes a function that makes an empty repository, so the in-memory and SQLite
+versions run the same tests. SQLite is the stricter of the two: it refuses a duplicate board number, which the
+`Map` never checked, so the contract tests give their items different numbers.
 
 ## Running it
 
