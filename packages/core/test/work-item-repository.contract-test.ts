@@ -1,19 +1,44 @@
-import { describe, expect, it, beforeEach } from 'vitest';
-import { WorkItemIdSchema, type WorkItem, type WorkItemId } from '@personalkanban/shared';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import {
+  WorkItemIdSchema,
+  WorkItemNumberSchema,
+  type WorkItem,
+  type WorkItemId,
+} from '@personalkanban/shared';
 import * as th from './test-fixtures';
 import type { WorkItemRepository } from '../src/work-item-repository';
 
 const ARCHIVED_AT = '2026-01-03T00:00:00.000Z';
 
+// Two stored items never share a board number, and a database refuses it. The fixture's default is 1.
+function makeSecondItem(overrides: Parameters<typeof th.makeWorkItem>[0]): WorkItem {
+  return th.makeWorkItem({ boardNumber: WorkItemNumberSchema.parse(2), ...overrides });
+}
+
+/** A fresh, empty repository for one test, and how to clean up after it. */
+export interface RepositoryUnderTest {
+  repository: WorkItemRepository;
+  /** For an implementation that holds something open, such as a database connection. */
+  dispose?: () => Promise<void>;
+}
+
 export function describeWorkItemRepository(
   name: string,
-  makeRepository: () => WorkItemRepository,
+  // Async, because a database has to be opened and set up before it can be used.
+  makeRepository: () => Promise<RepositoryUnderTest>,
 ): void {
   describe(name, () => {
     let repository: WorkItemRepository;
+    let dispose: (() => Promise<void>) | undefined;
 
-    beforeEach(() => {
-      repository = makeRepository();
+    beforeEach(async () => {
+      const made = await makeRepository();
+      repository = made.repository;
+      dispose = made.dispose;
+    });
+
+    afterEach(async () => {
+      await dispose?.();
     });
 
     // Like get, but fails the test with a clear message instead of returning undefined.
@@ -46,21 +71,21 @@ export function describeWorkItemRepository(
 
     it('lists only active items when archived is false', async () => {
       const active = th.makeWorkItem({ id: 'active' });
-      const archived = th.makeWorkItem({ id: 'archived', archivedAt: ARCHIVED_AT });
+      const archived = makeSecondItem({ id: 'archived', archivedAt: ARCHIVED_AT });
       await repository.saveMany([active, archived]);
       expect(await repository.list({ archived: false })).toStrictEqual([active]);
     });
 
     it('lists only archived items when archived is true', async () => {
       const active = th.makeWorkItem({ id: 'active' });
-      const archived = th.makeWorkItem({ id: 'archived', archivedAt: ARCHIVED_AT });
+      const archived = makeSecondItem({ id: 'archived', archivedAt: ARCHIVED_AT });
       await repository.saveMany([active, archived]);
       expect(await repository.list({ archived: true })).toStrictEqual([archived]);
     });
 
     it('saves every item passed to saveMany', async () => {
       const first = th.makeWorkItem({ id: 'first' });
-      const second = th.makeWorkItem({ id: 'second' });
+      const second = makeSecondItem({ id: 'second' });
       await repository.saveMany([first, second]);
       expect(await repository.get(first.id)).toStrictEqual(first);
       expect(await repository.get(second.id)).toStrictEqual(second);
