@@ -38,6 +38,9 @@ importers:
       '@personalkanban/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@personalkanban/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       '@personalkanban/shared':
         specifier: workspace:*
         version: link:../../packages/shared

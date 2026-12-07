@@ -32,6 +32,6 @@
     "HOST": "Interface the API binds to.",
     "PORT": "Port the API listens on. Vite proxies /trpc to it.",
     "LOG_LEVEL": "Fastify log level: fatal, error, warn, info, debug, trace or silent.",
-    "DATABASE_URL": "Database connection string: SQLite locally, Postgres in production. Arrives with the persistence milestone."
+    "DATABASE_URL": "The SQLite database file, as file: and a path (relative to the repository root). Created on first run."
   }
 }

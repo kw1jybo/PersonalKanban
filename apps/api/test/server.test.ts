@@ -1,5 +1,8 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../src/server';
 import * as th from './test-fixtures';
 
@@ -48,5 +51,40 @@ describe('HTTP server', () => {
     const item = await th.createItem(app, { title: 'Smoke test' });
 
     expect(item.boardNumber).toBe(1);
+  });
+});
+
+describe('HTTP server on a database file', () => {
+  let directory: string;
+
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), 'personalkanban-'));
+  });
+
+  // On Windows this fails if a server left the database file open.
+  afterEach(() => {
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('still has the board after a restart', async () => {
+    const options = { logLevel: 'silent', databaseFile: join(directory, 'kanban.db') };
+    const before = await buildServer(options);
+    const first = await th.createItem(before, { title: 'Before the restart' });
+    await before.close();
+
+    const after = await buildServer(options);
+    const board = await th.getBoard(after);
+    const second = await th.createItem(after, { title: 'After the restart' });
+    await after.close();
+
+    expect(board).toStrictEqual({
+      backlog: [first],
+      todo: [],
+      in_progress: [],
+      blocked: [],
+      done: [],
+    });
+    // The counter and the column carry on from where they were.
+    expect([second.boardNumber, second.position]).toStrictEqual([2, 1]);
   });
 });

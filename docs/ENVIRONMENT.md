@@ -78,7 +78,7 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `HOST` | `127.0.0.1` | in use | Interface the API binds to. |
 | `PORT` | `3000` | in use | Port the API listens on. Vite proxies /trpc to it. |
 | `LOG_LEVEL` | `info` | in use | Fastify log level: fatal, error, warn, info, debug, trace or silent. |
-| `DATABASE_URL` | `"file:./dev.db"` | planned | Database connection string: SQLite locally, Postgres in production. Arrives with the persistence milestone. |
+| `DATABASE_URL` | `file:./dev.db` | in use | The SQLite database file, as file: and a path (relative to the repository root). Created on first run. |
 
 ### CI
 

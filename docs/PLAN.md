@@ -191,6 +191,16 @@ It changes no behaviour.
 | Sharing the contract | `core` exports its repository contract tests as `@personalkanban/core/repository-contract`, so the SQLite repository must pass the same tests as the in-memory one       |
 | Board numbers        | A one-row counter table, so a number is never reused after a delete                                                                                                      |
 
+**Decisions (slice 3b):**
+
+| Decision       | Choice                                                                                                   |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| Setting        | `DATABASE_URL`, as `file:` followed by a path. The prefix leaves room to tell a Postgres URL apart later |
+| Default        | `file:./dev.db`, so the board is kept without any setup                                                  |
+| Relative paths | Taken from the repository root, where `.env` is, not from the folder the server was started in           |
+| Migrating      | At startup, before the server listens                                                                    |
+| Tests          | A server built without a file uses SQLite `:memory:`, so no test writes to the real database             |
+
 **Slices:**
 
 | Slice | Goal                                                                                     |

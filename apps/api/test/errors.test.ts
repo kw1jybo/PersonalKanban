@@ -8,7 +8,7 @@ import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
 import { toTRPCCode } from '../src/errors';
 import { createCallerFactory, publicProcedure, router } from '../src/trpc';
-import { createWorkItemServiceForApp } from '../src/composition';
+import * as th from './test-fixtures';
 
 describe('toTRPCCode', () => {
   it('maps every domain error to a tRPC code', () => {
@@ -30,7 +30,7 @@ describe('domain error middleware', () => {
   });
   const caller = createCallerFactory(testRouter)({
     userId: undefined,
-    workItems: createWorkItemServiceForApp(),
+    workItems: th.makeTestService(),
   });
 
   it('turns a DomainError into the matching TRPCError', async () => {
