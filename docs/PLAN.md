@@ -40,6 +40,10 @@ request travels through the code today.
 | Repeating             | Archiving an archived item, or restoring an active one, returns it as it is and writes nothing, so the first `archivedAt` is kept            | Decided |
 | Delete result         | `deleteWorkItem` returns the item it removed. Its `boardNumber` is never reused                                                              | Decided |
 | Archived list order   | Most recently archived first; at the same instant, the higher `boardNumber` first                                                            | Decided |
+| Drag and drop         | Slice 2f, required, with `@hello-pangea/dnd`. The arrow buttons and column select stay                                                       | Decided |
+| Showing a drop        | The board shows the expected result at once, and rolls back if the move fails                                                                | Decided |
+| Reorder rules         | One pure `applyMove(board, move)` in `core`, used by the web app too, so `web` depends on `core`                                             | Decided |
+| Pausing drag          | No dragging while a move is being saved, or on a card that is being edited                                                                   | Decided |
 
 ## Data objects (`packages/shared`)
 
@@ -134,7 +138,7 @@ A `workItem` router beside `hello`. Each procedure uses the shared schemas for `
 - **Archive page:** the archived items, each with its number, title and column, and Restore and Delete. Delete
   asks for a second click to confirm.
 - The two pages start as tabs held in component state. A router can come later if each page needs its own URL.
-- Moving starts with a simple control (a select or buttons). Drag and drop is a separate, later step.
+- Moving started with a simple control (buttons and a column select). Slice 2f adds drag and drop beside it.
 - Changes use TanStack Query mutations, then refresh the board and the archive.
 
 ## Order of work
@@ -144,15 +148,15 @@ Thin end-to-end slices, with the real database last, so the app is usable early 
 
 ### Milestone 2: the board, on an in-memory store
 
-| Slice | What                                                                                                     | Done when                                                   |
-| ----- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
-| 2a    | Schemas in `shared` with tests                                                                           | The schemas accept and reject the right data                |
-| 2b    | Item `boardNumber` in `shared`; repository, in-memory version, `getBoard` and `createWorkItem` in `core` | Tests create items and read them back grouped by state      |
-| 2c    | `workItem.board` and `workItem.create`; a column per state and an add form in `web`                      | You can add an item in the browser and see it in a column   |
-| 2d    | `update` and `move` through all layers                                                                   | You can edit an item and move it between states and places  |
-| 2d.1  | Move the tests out of `src` into a `test/` folder in each package                                        | `src` holds only app code, and every test still runs        |
-| 2e    | `archive`, `restore`, `delete`, `archived`; the Archive tab                                              | Archiving removes it from the board; restore brings it back |
-| 2f    | Drag and drop (optional)                                                                                 | Cards can be dragged between columns                        |
+| Slice | What                                                                                                     | Done when                                                                       |
+| ----- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 2a    | Schemas in `shared` with tests                                                                           | The schemas accept and reject the right data                                    |
+| 2b    | Item `boardNumber` in `shared`; repository, in-memory version, `getBoard` and `createWorkItem` in `core` | Tests create items and read them back grouped by state                          |
+| 2c    | `workItem.board` and `workItem.create`; a column per state and an add form in `web`                      | You can add an item in the browser and see it in a column                       |
+| 2d    | `update` and `move` through all layers                                                                   | You can edit an item and move it between states and places                      |
+| 2d.1  | Move the tests out of `src` into a `test/` folder in each package                                        | `src` holds only app code, and every test still runs                            |
+| 2e    | `archive`, `restore`, `delete`, `archived`; the Archive tab                                              | Archiving removes it from the board; restore brings it back                     |
+| 2f    | Drag and drop                                                                                            | Cards can be dragged within and between columns, and stay there after a refresh |
 
 Data lives in memory in this milestone, so it resets when the API restarts.
 
@@ -183,7 +187,7 @@ Later milestones are unchanged: authentication (milestone 4) and a REST layer (m
 ## Open questions
 
 - **Position strategy.** Integer positions mean a move renumbers the items in the affected columns. That is
-  simple and fine for one user. Fractional ordering avoids renumbering and may suit drag and drop better.
+  simple and fine for one user, and drag and drop (2f) keeps it. Fractional ordering would avoid renumbering.
 - **Lookup by item number.** Later: a `getByNumber` on the repository, and move, archive and delete inputs that
   accept `PK-12` as well as an id. A zod transform can parse `pk-12` back to `12`.
 - **Numbers per board.** One board means one counter. With more boards or users it becomes per board.

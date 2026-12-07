@@ -38,6 +38,7 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 
 | Package | Range | Used by | Purpose |
 | --- | --- | --- | --- |
+| `@hello-pangea/dnd` | ^18.0.1 | apps/web | Drag and drop for the board: cards drag within and between columns, with keyboard and touch support. |
 | `@tanstack/react-query` | ^5.104.1 | apps/web | Server-state cache for the web app; the tRPC client is built on it. |
 | `@trpc/client` | ^11.19.0 | apps/web | Browser-side tRPC client. |
 | `@trpc/server` | ^11.19.0 | apps/api, apps/web | tRPC router and procedures on the API. The web app uses it for types only. |

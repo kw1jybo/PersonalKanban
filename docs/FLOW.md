@@ -19,6 +19,7 @@ does what at each step. For a per-file reference see `docs/FILES.md`.
 
 Dependencies point one way: `web` and `api` use `shared`; `api` uses `core`; `core` uses `shared`. `shared`
 uses nothing in the repo. `web` never imports server code. It imports only the _type_ of the API's router.
+Since slice 2f `web` also uses `core`, for one pure function (`applyMove`); see "A fifth request" below.
 
 Two files are both called `hello.ts`, and they do different jobs:
 
@@ -273,7 +274,7 @@ The road is the same again. What is new is that one request changes several stor
  BROWSER
  apps/web/src/WorkItemCard.tsx
    user presses the down arrow on PK-1, the first card in Backlog
-   moveItem.mutate({ id, state: 'backlog', position: 1 })
+   onMove({ id, state: 'backlog', position: 1 })   (the mutation from use-move-work-item.ts)
         |
    POST /trpc/workItem.move   body {"id":"...","state":"backlog","position":1}
         v
@@ -281,14 +282,16 @@ The road is the same again. What is new is that one request changes several stor
                                       1. .input(MoveWorkItemInputSchema)     <-- packages/shared
                                          rejects a negative or fractional position
                                       2. ctx.workItems.moveWorkItem(input)   --> packages/core
-                                           work-item-service.ts  loads the item and the columns
-                                           reorder.ts            insertAt places it and renumbers
-                                           work-item-service.ts  closes the gap in the column it left,
-                                                                 then saves everything with saveMany
+                                           work-item-service.ts  loads the item and the board
+                                           reorder.ts            applyMove returns the board as it will
+                                                                 look: the item placed, the column it left
+                                                                 closed up, positions renumbered
+                                           work-item-service.ts  stamps the moved item and saves the
+                                                                 changed columns with saveMany
                                       3. .output(WorkItemSchema)             <-- packages/shared
         <-----------------------------------+
- WorkItemCard.tsx  onSuccess: refreshWorkItems() --> apps/web/src/use-refresh-work-items.ts
- Board.tsx         refetches workItem.board, and the cards appear in their new order
+ use-move-work-item.ts  onSettled: refreshWorkItems() --> apps/web/src/use-refresh-work-items.ts
+ Board.tsx              refetches workItem.board, and the cards appear in their new order
 ```
 
 ### What `position` means
@@ -312,9 +315,11 @@ position past the end is clamped to the end, that means "put it last".
 
 ### Why the reorder is its own function
 
-`insertAt` in `packages/core/src/reorder.ts` takes arrays and returns a new array. It has no repository and no
-clock, so its tests need no setup and no `await`. `moveWorkItem` decides what to load, what to save and when the
-time is stamped.
+`applyMove` in `packages/core/src/reorder.ts` takes a board and returns a new board (it is built on `insertAt`
+and `removeFrom`, which work on one column). It has no repository and no clock, so its tests need no setup and no
+`await`. `moveWorkItem` decides what to load, what to save and when the time is stamped.
+
+It is a separate function for a second reason: the web app calls it too. See the next section.
 
 ### Editing an item (`workItem.update`)
 
@@ -370,6 +375,69 @@ click is harmless.
 
 The rule lives in `core`, so it holds for any caller, not only this screen. `core` knows nothing about 409: in
 ASP.NET terms, `mapDomainErrors` is the exception filter that turns a domain exception into a status code.
+
+## A fifth request: dragging a card
+
+Dragging uses the same `workItem.move` request. Nothing changed in the API or in `shared`. What is new is that
+the screen shows the result **before** the server answers, and that it does so with the server's own rules.
+
+```
+ BROWSER
+ apps/web/src/Board.tsx
+   user drops a card; @hello-pangea/dnd calls onDragEnd with where it came from and where it landed
+   dropToMove(drop)  --> apps/web/src/drop-to-move.ts
+     undefined if dropped outside every column, or back where it started: nothing is sent
+     otherwise MoveWorkItemInputSchema.parse({ id, state, position })   <-- packages/shared
+        |
+ apps/web/src/use-move-work-item.ts
+   onMutate  (before anything is sent)
+     cancel any board fetch already on its way
+     keep the board on screen, then replace it with applyMove(board, move)   --> packages/core
+        |                         the card is now where it was dropped
+   POST /trpc/workItem.move   (as in the third request)
+        v
+   the server does its own applyMove on the stored board, saves, answers
+        |
+   onError   put the kept board back; Board.tsx shows "Error: ..." above the columns
+   onSettled refresh the board from the server, success or not
+```
+
+### Why the drop and the server agree
+
+`position` is the index the card should have in its column **after** the move. That is exactly what the library
+reports as `destination.index`, so `dropToMove` passes it through unchanged. Both sides then run the same
+`applyMove`, so what the screen shows is what the refresh brings back. If they ever disagreed, the card would
+jump when the refresh arrived.
+
+### Droppable and draggable ids
+
+The library knows columns and cards only by string ids, so we use ours: a column's `droppableId` is its state
+(`'todo'`) and a card's `draggableId` is its item id. `dropToMove` hands both to the shared schema, which is how
+a string from the library becomes a known state and a branded id again.
+
+### Pausing
+
+A card cannot be picked up while a move is saving, an archive is saving, or the card is being edited
+(`isDragDisabled` in `WorkItemCard.tsx`). The move mutation stays pending until the refreshed board has
+arrived, so "saving" covers the refresh too. The arrow buttons and the column select go through the same
+mutation, so they also show their result at once, and they are disabled during a save as before.
+
+A card is dragged by its handle, not the whole card, so its buttons and select keep working. Keyboard: Tab to
+the handle, Space to lift, arrow keys to move, Space to drop, Escape to cancel.
+
+### No flicker on drop
+
+When a drop ends, the drag library takes the card out of its dragging state at once, which puts it back in its
+old column until the board changes. TanStack Query tells React about a cache change with `setTimeout(0)` by
+default, so the new board arrived one task later and a frame could paint in between: the card showed in its old
+column for a moment. `main.tsx` calls `notifyManager.setScheduler(queueMicrotask)`, so the change reaches React
+in the same task, before the browser paints.
+
+### A type detail
+
+tRPC types the arguments of `mutate` as the schema's **input**, where the id is a plain `string`.
+`applyMove` wants the parsed type, with the branded `WorkItemId`. `onMutate` parses the variables with
+`MoveWorkItemInputSchema` first, the same input-versus-output split as `GreetInput` earlier in this file.
 
 ## Running it
 

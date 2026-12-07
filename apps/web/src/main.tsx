@@ -1,8 +1,13 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { createApiClient, TRPCProvider } from './trpc';
+
+// By default TanStack Query tells React about a cache change with `setTimeout(0)`, one task later. A dropped
+// card would then show in its old column for a frame, between the drag library finishing its drop and the
+// optimistic board arriving. A microtask runs before the browser paints.
+notifyManager.setScheduler(queueMicrotask);
 
 function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());

@@ -10,7 +10,7 @@ import type {
 } from '@personalkanban/shared';
 import type { WorkItemDeps } from './deps';
 import { ConflictError, NotFoundError } from './errors';
-import { insertAt, removeFrom } from './reorder';
+import { applyMove, removeFrom } from './reorder';
 
 /** The items of one column, in board order. */
 function columnOf(items: readonly WorkItem[], state: WorkItemState): WorkItem[] {
@@ -106,29 +106,33 @@ export function createWorkItemService(deps: WorkItemDeps) {
   async function moveWorkItem(input: MoveWorkItemInput): Promise<WorkItem> {
     const existing = await findActive(input.id);
 
-    const active = await deps.repository.list({ archived: false });
-    const source = columnOf(active, existing.state);
-    const target = columnOf(active, input.state);
-
-    const moved: WorkItem = {
-      ...existing,
-      state: input.state,
-      updatedAt: deps.now().toISOString(),
-    };
-    const targetAfter = insertAt(target, moved, input.position);
+    // The same function the web app uses to show a drop before the server has answered.
+    const before = await getBoard();
+    const after = applyMove(before, input);
     // Where it really landed: `input.position` may have been past the end.
-    const newIndex = targetAfter.findIndex((item) => item.id === existing.id);
+    const newIndex = after[input.state].findIndex((item) => item.id === existing.id);
 
     const sameColumn = input.state === existing.state;
-    if (sameColumn && newIndex === source.findIndex((item) => item.id === existing.id)) {
+    if (
+      sameColumn &&
+      newIndex === before[existing.state].findIndex((item) => item.id === existing.id)
+    ) {
       return existing;
     }
 
-    // Leaving a column closes the gap. Within one column, `targetAfter` has already renumbered it.
-    const sourceAfter = sameColumn ? [] : removeFrom(source, existing.id);
+    // `applyMove` leaves `updatedAt` alone, so only the moved item is stamped.
+    const moved: WorkItem = {
+      ...existing,
+      state: input.state,
+      position: newIndex,
+      updatedAt: deps.now().toISOString(),
+    };
+    const target = after[input.state].map((item) => (item.id === existing.id ? moved : item));
+    // Leaving a column closes the gap. Within one column, `target` is the whole column.
+    const source = sameColumn ? [] : after[existing.state];
 
-    await deps.repository.saveMany([...targetAfter, ...sourceAfter]);
-    return { ...moved, position: newIndex };
+    await deps.repository.saveMany([...target, ...source]);
+    return moved;
   }
 
   async function archiveWorkItem(input: WorkItemIdInput): Promise<WorkItem> {
