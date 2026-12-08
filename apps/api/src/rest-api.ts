@@ -9,6 +9,7 @@ import {
 import { authRoutes } from './auth-routes';
 import { SESSION_COOKIE, type ContextServices } from './fastify-context';
 import { handleRestError } from './rest-errors';
+import { workItemRoutes } from './work-item-routes';
 
 /**
  * The REST API, a second way in to the same services as tRPC. Everything set up here, including the zod
@@ -46,4 +47,5 @@ export const restApi: FastifyPluginAsyncZod<{ services: ContextServices }> = asy
   await app.register(fastifySwaggerUi, { routePrefix: '/docs', indexPrefix: app.prefix });
 
   await app.register(authRoutes, { auth: services.auth });
+  await app.register(workItemRoutes, services);
 };
