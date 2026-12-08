@@ -10,6 +10,7 @@
     "dev": "tsx watch --env-file-if-exists=../../.env src/main.ts",
     "start": "tsx --env-file-if-exists=../../.env src/main.ts",
     "set-password": "tsx --env-file-if-exists=../../.env src/set-password.ts",
+    "backup": "tsx --env-file-if-exists=../../.env src/backup.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

@@ -13,6 +13,7 @@ Requires the Node and pnpm versions in `docs/ENVIRONMENT.md`.
 | -------------------- | ------------------------------------------------------------ |
 | `pnpm dev`           | API on :3000, web on :5173 (Vite proxies `/trpc` to the API) |
 | `pnpm set-password`  | Create the account, or change its username and password      |
+| `pnpm backup`        | Copy the database into a `backups` folder beside it          |
 | `pnpm typecheck`     | `tsc --noEmit` in every workspace                            |
 | `pnpm lint`          | ESLint with strict type-checked rules                        |
 | `pnpm format:check`  | Prettier check (`pnpm format` to fix)                        |

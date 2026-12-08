@@ -12,6 +12,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "set-password": "pnpm --filter @personalkanban/api set-password",
+    "backup": "pnpm --filter @personalkanban/api backup",
     "typecheck": "pnpm -r --workspace-concurrency=1 typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
