@@ -29,6 +29,8 @@ describe('migrateToLatest', () => {
     }));
     expect(found).toStrictEqual([
       { name: 'board_counter', columns: ['id', 'last_number'] },
+      { name: 'sessions', columns: ['token_hash', 'user_id', 'expires_at'] },
+      { name: 'users', columns: ['id', 'username', 'password_hash'] },
       {
         name: 'work_items',
         columns: [
