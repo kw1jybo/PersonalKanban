@@ -71,6 +71,23 @@ describe('workItem router - create', () => {
     ]);
   });
 
+  it('gives two creates in one batch their own positions', async () => {
+    // The web app's `httpBatchLink` sends calls made at the same moment as one request like this, and the
+    // server runs them at the same time.
+    const res = await app.inject({
+      method: 'POST',
+      url: '/trpc/workItem.create,workItem.create?batch=1',
+      payload: { 0: { title: 'A', state: 'todo' }, 1: { title: 'B', state: 'todo' } },
+    });
+    const board = await th.getBoard(app);
+
+    expect(res.statusCode).toBe(200);
+    expect(board.todo.map((i) => [i.title, i.boardNumber, i.position])).toStrictEqual([
+      ['A', 1, 0],
+      ['B', 2, 1],
+    ]);
+  });
+
   it('shows a created item in its column on the board', async () => {
     const created = await th.createItem(app, { title: 'Write the tests', state: 'todo' });
 

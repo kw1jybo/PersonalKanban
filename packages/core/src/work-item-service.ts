@@ -11,6 +11,7 @@ import type {
 import type { WorkItemDeps } from './deps';
 import { ConflictError, NotFoundError } from './errors';
 import { applyMove, removeFrom } from './reorder';
+import { createTaskQueue } from './task-queue';
 
 /** The items of one column, in board order. */
 function columnOf(items: readonly WorkItem[], state: WorkItemState): WorkItem[] {
@@ -30,6 +31,17 @@ function byLatestArchived(a: WorkItem, b: WorkItem): number {
 }
 
 export function createWorkItemService(deps: WorkItemDeps) {
+  const queue = createTaskQueue();
+
+  /**
+   * Makes an operation wait for the writes before it. Every write reads, decides, then saves, and another
+   * write slipping in between would act on the same old data: two new items would get the same position.
+   * It covers the callers of this one service, not a second process using the same database.
+   */
+  function oneAtATime<Input, Result>(operation: (input: Input) => Promise<Result>) {
+    return (input: Input) => queue(() => operation(input));
+  }
+
   /** The stored item with this id, archived or not. */
   async function findExisting(id: WorkItemId): Promise<WorkItem> {
     const existing = await deps.repository.get(id);
@@ -186,15 +198,16 @@ export function createWorkItemService(deps: WorkItemDeps) {
     return existing;
   }
 
+  // Reads need no turn: each is one query, and a save of several items lands all at once.
   return {
     getBoard,
     listArchived,
-    createWorkItem,
-    updateWorkItem,
-    moveWorkItem,
-    archiveWorkItem,
-    restoreWorkItem,
-    deleteWorkItem,
+    createWorkItem: oneAtATime(createWorkItem),
+    updateWorkItem: oneAtATime(updateWorkItem),
+    moveWorkItem: oneAtATime(moveWorkItem),
+    archiveWorkItem: oneAtATime(archiveWorkItem),
+    restoreWorkItem: oneAtATime(restoreWorkItem),
+    deleteWorkItem: oneAtATime(deleteWorkItem),
   };
 }
 
