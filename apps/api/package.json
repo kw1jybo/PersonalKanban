@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@personalkanban/core": "workspace:*",
     "@personalkanban/db": "workspace:*",
     "@personalkanban/shared": "workspace:*",

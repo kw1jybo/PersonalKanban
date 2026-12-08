@@ -72,9 +72,9 @@ A concrete example of the data at each stage:
 
 ### Who is "authenticated"?
 
-`apps/api/src/fastify-context.ts` builds the per-request context. It currently always sets `userId` to
-`undefined`. The sign-in rules exist in `core` (see "Signing in"), but no request uses them yet. So
-`authenticated` is `false` for now.
+`apps/api/src/fastify-context.ts` builds the per-request context. It reads the session cookie, asks
+`auth.authenticate` who it belongs to, and puts the answer in `ctx.user`. So `authenticated` is `true` for a
+signed-in browser. See "Signing in".
 
 ## Two kinds of safety: compile time and run time
 
@@ -522,10 +522,10 @@ versions run the same tests. SQLite is the stricter of the two: it refuses a dup
 
 The user and session repositories have contracts of their own, run the same way.
 
-## Signing in (no request reaches it yet)
+## Signing in
 
-Slice 4a added the rules in `core`, and 4b gave them real storage and a way to create the account. The
-procedures and the cookie come in slice 4c.
+The rules live in `core`. SQLite and the real hasher store them, and the API reaches them through `auth.login`,
+`auth.logout` and `auth.me`.
 
 ```
  createAuthService(deps)
@@ -589,6 +589,34 @@ command can run while the API is running: they share the database file.
 - The count is in memory, so restarting the API clears it. Someone who keeps guessing can delay your own sign-in.
 - An unknown username gets the same error as a wrong password, and still costs a hash, so neither the reply nor
   its speed tells which names exist.
+
+### A sign-in, from the request to the cookie
+
+```
+ POST /trpc/auth.login   { username, password }
+ server.ts               @fastify/cookie reads the cookies; tRPC takes the request
+ fastify-context.ts      a pk_session cookie? --> auth.authenticate --> ctx.user
+ auth-router.ts          LoginInputSchema checks the input, then ctx.auth.login(input)
+ auth-service.ts         paused? right password? --> a new session
+ auth-router.ts          ctx.sessionCookie.set(token, expiresAt)
+                         replies with the user, never the token
+```
+
+After that the browser sends the cookie with every request by itself. `auth.me` replies with the user, or `null`,
+and `auth.logout` deletes the session and tells the browser to drop the cookie.
+
+| Cookie setting    | What it does                                                           |
+| ----------------- | ---------------------------------------------------------------------- |
+| `HttpOnly`        | Page scripts cannot read it, so an injected script cannot steal it     |
+| `SameSite=Strict` | Requests started by another site do not carry it (no forged requests)  |
+| `Secure`          | Set when the request came over HTTPS; plain HTTP works on your machine |
+| `Expires`         | The same moment as the session in the database                         |
+
+The router never sees Fastify. The context hands it a `SessionCookie` with `token`, `set` and `clear`, so only
+`fastify-context.ts` knows how HTTP carries it.
+
+Behind a proxy that handles HTTPS, Fastify sees plain HTTP and would leave `Secure` off. Setting up a deployment
+would need Fastify's `trustProxy` option.
 
 ## Running it
 

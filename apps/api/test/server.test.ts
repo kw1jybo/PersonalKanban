@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createAppServices } from '../src/composition';
 import { buildServer } from '../src/server';
 import * as th from './test-fixtures';
 
@@ -86,5 +87,25 @@ describe('HTTP server on a database file', () => {
     });
     // The counter and the column carry on from where they were.
     expect([second.boardNumber, second.position]).toStrictEqual([2, 1]);
+  });
+
+  // The real hasher, tokens, cookie and tables together.
+  it('signs in with the account in the database, and stays signed in after a restart', async () => {
+    const options = { logLevel: 'silent', databaseFile: join(directory, 'kanban.db') };
+    const services = await createAppServices(options.databaseFile);
+    await services.auth.setPassword(th.TEST_CREDENTIALS);
+    await services.close();
+
+    const before = await buildServer(options);
+    const res = await th.login(before);
+    const cookies = Object.fromEntries(res.cookies.map(({ name, value }) => [name, value]));
+    await before.close();
+
+    const after = await buildServer(options);
+    const user = await th.whoAmI(after, cookies);
+    await after.close();
+
+    expect(res.statusCode).toBe(200);
+    expect(user).toEqual(th.resultData(res));
   });
 });
