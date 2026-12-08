@@ -32,10 +32,7 @@ describe('domain error middleware', () => {
       throw new Error('unexpected');
     }),
   });
-  const caller = createCallerFactory(testRouter)({
-    userId: undefined,
-    workItems: th.makeTestService(),
-  });
+  const caller = createCallerFactory(testRouter)(th.makeContext());
 
   it('turns a DomainError into the matching TRPCError', async () => {
     const error = await caller.missing().catch((e: unknown) => e);

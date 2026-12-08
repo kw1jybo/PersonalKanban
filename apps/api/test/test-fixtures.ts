@@ -1,12 +1,19 @@
 import { randomUUID } from 'node:crypto';
 import {
+  createAuthService,
   createWorkItemService,
+  InMemorySessionRepository,
+  InMemoryUserRepository,
   InMemoryWorkItemRepository,
+  type AuthService,
   type Clock,
   type WorkItemService,
 } from '@personalkanban/core';
 import {
   BoardSchema,
+  PasswordHashSchema,
+  SessionTokenSchema,
+  UserIdSchema,
   WorkItemIdSchema,
   WorkItemSchema,
   type Board,
@@ -15,7 +22,10 @@ import {
 import type { FastifyInstance, LightMyRequestResponse } from 'fastify';
 import { expect } from 'vitest';
 import { z } from 'zod';
+import type { Context } from '../src/context';
+import { SESSION_COOKIE } from '../src/fastify-context';
 import { buildServer } from '../src/server';
+import { hashToken } from '../src/session-tokens';
 
 export const FIXED_CLOCK_DATE = () => new Date('2026-01-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();
@@ -35,27 +45,93 @@ export function makeTestService(now: Clock = FIXED_CLOCK_DATE): WorkItemService 
   });
 }
 
+export const TEST_CREDENTIALS = { username: 'ada', password: 'correct horse battery' };
+
+/**
+ * An auth service on in-memory storage. Its hasher is quick, unlike the real one, and its tokens count
+ * test-session-1, test-session-2...
+ */
+export function makeTestAuth(now: Clock = FIXED_CLOCK_DATE): AuthService {
+  let sessions = 0;
+  return createAuthService({
+    users: new InMemoryUserRepository(),
+    sessions: new InMemorySessionRepository(),
+    passwordHasher: {
+      hash: (password) => Promise.resolve(PasswordHashSchema.parse(`hashed:${password}`)),
+      verify: (password, hash) => Promise.resolve(hash === `hashed:${password}`),
+    },
+    now,
+    newUserId: () => UserIdSchema.parse(randomUUID()),
+    newSessionToken: () => {
+      sessions += 1;
+      return SessionTokenSchema.parse(`test-session-${String(sessions)}`);
+    },
+    hashToken,
+  });
+}
+
+/** The cookie of the session that `makeTestApp` signs in. */
+export const SIGNED_IN = { [SESSION_COOKIE]: 'test-session-1' };
+
+/** The context of a signed-out request, for calling a router without a server. */
+export function makeContext(): Context {
+  return {
+    user: undefined,
+    sessionCookie: { token: undefined, set: () => undefined, clear: () => undefined },
+    auth: makeTestAuth(),
+    workItems: makeTestService(),
+  };
+}
+
 export interface TestApp {
   app: FastifyInstance;
-  /** Moves the server's clock, so a test can tell `createdAt` from a later `updatedAt`. */
+  /** Moves the board's clock, so a test can tell `createdAt` from a later `updatedAt`. */
   setNow: (date: Date) => void;
+  /** Moves the clock that sessions expire by. It is separate, so moving the board's signs nobody out. */
+  setAuthNow: (date: Date) => void;
 }
 
 /**
- * A server with an empty in-memory board, logging off and a clock the test controls, starting at
- * `FIXED_CLOCK_DATE`. Close the app after the test.
+ * A server with an empty in-memory board, an account with `TEST_CREDENTIALS`, one session signed in (see
+ * `SIGNED_IN`), logging off and clocks starting at `FIXED_CLOCK_DATE`. Close the app after the test.
  */
 export async function makeTestApp(): Promise<TestApp> {
   let current = FIXED_CLOCK_DATE();
-  const workItemService = makeTestService(() => current);
-  const app = await buildServer({ logLevel: 'silent', workItemService });
+  let authNow = FIXED_CLOCK_DATE();
+  const auth = makeTestAuth(() => authNow);
+  await auth.setPassword(TEST_CREDENTIALS);
+  await auth.login(TEST_CREDENTIALS);
+  const workItems = makeTestService(() => current);
+  const app = await buildServer({ logLevel: 'silent', services: { auth, workItems } });
 
   return {
     app,
     setNow: (date) => {
       current = date;
     },
+    setAuthNow: (date) => {
+      authNow = date;
+    },
   };
+}
+
+/** Sends a sign-in, successful or not. */
+export function login(
+  app: FastifyInstance,
+  payload: object = TEST_CREDENTIALS,
+): Promise<LightMyRequestResponse> {
+  return app.inject({ method: 'POST', url: '/trpc/auth.login', payload });
+}
+
+/** Who the server says these cookies sign in. */
+export async function whoAmI(
+  app: FastifyInstance,
+  cookies: Record<string, string> = {},
+): Promise<unknown> {
+  const res = await app.inject({ method: 'GET', url: '/trpc/auth.me', cookies });
+
+  expect(res.statusCode).toBe(200);
+  return resultData(res);
 }
 
 /** The `data` inside a successful tRPC response. */
