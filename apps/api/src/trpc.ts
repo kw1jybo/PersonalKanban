@@ -1,4 +1,4 @@
-import { isDomainError } from '@personalkanban/core';
+import { isDomainError, UnauthorizedError } from '@personalkanban/core';
 import { initTRPC, TRPCError } from '@trpc/server';
 import type { Context } from './context';
 import { toTRPCCode } from './errors';
@@ -23,3 +23,14 @@ const mapDomainErrors = t.middleware(async ({ next }) => {
 export const router = t.router;
 export const createCallerFactory = t.createCallerFactory;
 export const publicProcedure = t.procedure.use(mapDomainErrors);
+
+/**
+ * For signed-in requests only. It runs before the input is looked at, and after it
+ * `ctx.user` is never undefined.
+ */
+export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
+  if (ctx.user === undefined) {
+    throw new UnauthorizedError('Sign in first');
+  }
+  return next({ ctx: { user: ctx.user } });
+});

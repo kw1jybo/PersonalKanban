@@ -49,7 +49,7 @@ Two files are both called `hello.ts`, and they do different jobs:
                                          apps/api/src/router.ts   (procedure hello.greet)
                                            1. .input(GreetInputSchema)    <-- packages/shared
                                               validates the request; applies defaults
-                                           2. calls greet(ctx.userId, input)  --> packages/core
+                                           2. calls greet(ctx.user?.id, input) -> packages/core
                                                 |                              (apps/api/src/context.ts supplies ctx)
                                            3. .output(GreetOutputSchema)  <-- packages/shared
                                               checks the reply has the promised shape
@@ -240,15 +240,15 @@ the archive) stale (`invalidateQueries`), which makes `useQuery` fetch what is o
 ### How the service reaches the handler
 
 The handler is one line, `ctx.workItems.createWorkItem(input)`. The service comes from the **context**, the same
-per-request object that already carried `userId`:
+per-request object that carries the signed-in `user`:
 
 1. `apps/api/src/composition.ts` builds the one real service: the SQLite repository, the real clock and a
    `randomUUID` id generator. It is the only place that knows the real implementations, like the service
    registrations in `Program.cs`.
 2. `buildServer` in `server.ts` calls it once, at startup (or takes a service from the test that is building the
-   server) and gives the service to `makeCreateContext` in `fastify-context.ts`.
-3. `makeCreateContext(workItems)` returns the function Fastify calls for each request. That inner function builds
-   `{ userId, workItems }`, so every request sees the same service.
+   server) and gives the services to `makeCreateContext` in `fastify-context.ts`.
+3. `makeCreateContext(services)` returns the function Fastify calls for each request. That inner function builds
+   `{ user, sessionCookie, auth, workItems }`, so every request sees the same services.
 
 A module-level singleton would be simpler to write, but every test would share one store and nothing could swap
 it. With this shape each `buildServer` call without a database file gets a fresh, empty store, which is why every
@@ -617,6 +617,44 @@ The router never sees Fastify. The context hands it a `SessionCookie` with `toke
 
 Behind a proxy that handles HTTPS, Fastify sees plain HTTP and would leave `Secure` off. Setting up a deployment
 would need Fastify's `trustProxy` option.
+
+### The board is closed
+
+Every procedure in `work-item-router.ts` is built on `protectedProcedure` (`trpc.ts`) instead of
+`publicProcedure`:
+
+```
+ fastify-context.ts   no cookie, or a session that is gone or expired  --> ctx.user is undefined
+ trpc.ts              protectedProcedure: ctx.user undefined?         --> UnauthorizedError, HTTP 401
+ work-item-router.ts  only now is the input validated and the service called
+```
+
+The check comes before the input is validated, so a stranger learns nothing about what the input should look
+like. After it, TypeScript knows `ctx.user` is not `undefined` in the handler.
+
+`auth.*`, `hello.greet` and `/health` stay open. `work-item-router.signed-out.test.ts` takes its list of
+procedures from the router itself, so a new one that is left open fails the test.
+
+### In the browser
+
+```
+ App.tsx           asks auth.me
+                     no answer yet  --> "Loading…"
+                     null           --> LoginPage.tsx
+                     a user         --> SignedInApp.tsx: the tabs, the board and Sign out
+ LoginPage.tsx     parseLoginForm, then auth.login
+                     success        --> drop cached work items, put the user in the auth.me cache
+ SignedInApp.tsx   auth.logout      --> put null in the auth.me cache
+```
+
+Writing into the `auth.me` cache is what changes the screen: `App.tsx` is reading it. There is no router and no
+redirect.
+
+A session can also end while the board is open (it expires, or `pnpm set-password` is run). `query-client.ts`
+watches every query and mutation: on a 401 it marks `auth.me` stale, the answer comes back `null`, and the
+sign-in page appears. A refused query is not retried.
+
+Hiding the board is only a convenience. The protection is the 401: the API refuses whatever the page shows.
 
 ## Running it
 

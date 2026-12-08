@@ -1,7 +1,8 @@
-import { notifyManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { notifyManager, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
+import { createQueryClient } from './query-client';
 import { createApiClient, TRPCProvider } from './trpc';
 
 // By default TanStack Query tells React about a cache change with `setTimeout(0)`, one task later. A dropped
@@ -10,8 +11,8 @@ import { createApiClient, TRPCProvider } from './trpc';
 notifyManager.setScheduler(queueMicrotask);
 
 function Providers({ children }: { children: React.ReactNode }) {
-  const [queryClient] = useState(() => new QueryClient());
   const [trpcClient] = useState(createApiClient);
+  const [queryClient] = useState(() => createQueryClient(trpcClient));
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -7,34 +7,34 @@ import {
   WorkItemSchema,
 } from '@personalkanban/shared';
 import { z } from 'zod';
-import { publicProcedure, router } from './trpc';
+import { protectedProcedure, router } from './trpc';
 
 export const workItemRouter = router({
-  board: publicProcedure.output(BoardSchema).query(({ ctx }) => ctx.workItems.getBoard()),
-  archived: publicProcedure
+  board: protectedProcedure.output(BoardSchema).query(({ ctx }) => ctx.workItems.getBoard()),
+  archived: protectedProcedure
     .output(z.array(WorkItemSchema))
     .query(({ ctx }) => ctx.workItems.listArchived()),
-  create: publicProcedure
+  create: protectedProcedure
     .input(CreateWorkItemInputSchema)
     .output(WorkItemSchema)
     .mutation(({ ctx, input }) => ctx.workItems.createWorkItem(input)),
-  update: publicProcedure
+  update: protectedProcedure
     .input(UpdateWorkItemInputSchema)
     .output(WorkItemSchema)
     .mutation(({ ctx, input }) => ctx.workItems.updateWorkItem(input)),
-  move: publicProcedure
+  move: protectedProcedure
     .input(MoveWorkItemInputSchema)
     .output(WorkItemSchema)
     .mutation(({ ctx, input }) => ctx.workItems.moveWorkItem(input)),
-  archive: publicProcedure
+  archive: protectedProcedure
     .input(WorkItemIdInputSchema)
     .output(WorkItemSchema)
     .mutation(({ ctx, input }) => ctx.workItems.archiveWorkItem(input)),
-  restore: publicProcedure
+  restore: protectedProcedure
     .input(WorkItemIdInputSchema)
     .output(WorkItemSchema)
     .mutation(({ ctx, input }) => ctx.workItems.restoreWorkItem(input)),
-  delete: publicProcedure
+  delete: protectedProcedure
     .input(WorkItemIdInputSchema)
     .output(WorkItemSchema)
     .mutation(({ ctx, input }) => ctx.workItems.deleteWorkItem(input)),

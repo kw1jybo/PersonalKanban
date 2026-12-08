@@ -6,7 +6,7 @@ request travels through the code today.
 
 ## Scope
 
-- One user, one board. Login arrives in a later milestone (the request context already carries a `userId`).
+- One user, one board. You sign in to see it (milestone 4).
 - A board is fixed columns, one per state. Columns are not user-defined.
 - Items can be moved freely between any states. There are no transition rules.
 - Items can be **archived** (hidden from the board, shown on a separate Archive page) and **deleted**.
@@ -238,6 +238,8 @@ You sign in with a password, and the board is closed to anyone who has not.
 | What that allows | Someone who keeps guessing can also delay the owner's sign-in. Acceptable for one user; nothing is locked for good |
 | Wrong sign-in    | The same message for an unknown name and a wrong password                                                          |
 | Work items       | No owner column: one user, one board                                                                               |
+| What is closed   | Every `workItem` procedure. `auth.*`, `hello.greet` and `/health` stay open                                        |
+| A session ending | The next refused request takes the browser back to the sign-in page                                                |
 
 **Slices:**
 

@@ -59,7 +59,12 @@ describe('workItem router - restore', () => {
   // failure cases
 
   it.each(th.REJECTED_ID_CASES)('rejects $name with 400', async ({ sent, code }) => {
-    const res = await app.inject({ method: 'POST', url: '/trpc/workItem.restore', payload: sent });
+    const res = await app.inject({
+      method: 'POST',
+      cookies: th.SIGNED_IN,
+      url: '/trpc/workItem.restore',
+      payload: sent,
+    });
     const boardAfter = await th.getBoard(app);
 
     expect(res.statusCode).toBe(400);
@@ -70,6 +75,7 @@ describe('workItem router - restore', () => {
   it('rejects an unknown id with 404', async () => {
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.restore',
       payload: { id: 'non-existent-id' },
     });
