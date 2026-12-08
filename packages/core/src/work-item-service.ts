@@ -1,12 +1,14 @@
-import type {
-  Board,
-  CreateWorkItemInput,
-  MoveWorkItemInput,
-  UpdateWorkItemInput,
-  WorkItem,
-  WorkItemId,
-  WorkItemIdInput,
-  WorkItemState,
+import {
+  formatItemNumber,
+  type Board,
+  type CreateWorkItemInput,
+  type MoveWorkItemInput,
+  type UpdateWorkItemInput,
+  type WorkItem,
+  type WorkItemId,
+  type WorkItemIdInput,
+  type WorkItemReference,
+  type WorkItemState,
 } from '@personalkanban/shared';
 import type { WorkItemDeps } from './deps';
 import { ConflictError, NotFoundError } from './errors';
@@ -58,6 +60,22 @@ export function createWorkItemService(deps: WorkItemDeps) {
       throw new ConflictError(`Work item ${id} is archived`);
     }
     return existing;
+  }
+
+  /**
+   * The id of the item a reference points at. A board number never changes and is never reused, so the answer
+   * is still right when the caller acts on it a moment later. An id is passed on as it is: whatever uses it
+   * finds out whether it exists.
+   */
+  async function resolveId(reference: WorkItemReference): Promise<WorkItemId> {
+    if ('id' in reference) {
+      return reference.id;
+    }
+    const item = await deps.repository.getByNumber(reference.boardNumber);
+    if (item === undefined) {
+      throw new NotFoundError('Work item', formatItemNumber(reference.boardNumber));
+    }
+    return item.id;
   }
 
   async function getBoard(): Promise<Board> {
@@ -200,6 +218,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
 
   // Reads need no turn: each is one query, and a save of several items lands all at once.
   return {
+    resolveId,
     getBoard,
     listArchived,
     createWorkItem: oneAtATime(createWorkItem),

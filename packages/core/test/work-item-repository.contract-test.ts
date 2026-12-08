@@ -60,6 +60,32 @@ export function describeWorkItemRepository(
       expect(await repository.get(WorkItemIdSchema.parse('unknown-id'))).toBeUndefined();
     });
 
+    it('finds an item by its board number, archived or not', async () => {
+      const first = th.makeWorkItem({ id: 'first' });
+      const second = makeSecondItem({ id: 'second', archivedAt: ARCHIVED_AT });
+      await repository.saveMany([first, second]);
+
+      const found = [
+        await repository.getByNumber(first.boardNumber),
+        await repository.getByNumber(second.boardNumber),
+        await repository.getByNumber(WorkItemNumberSchema.parse(3)),
+      ];
+
+      expect(found).toStrictEqual([first, second, undefined]);
+    });
+
+    it('does not change a stored item when an item from getByNumber is changed', async () => {
+      const item = th.makeWorkItem({ title: 'Original' });
+      await repository.save(item);
+
+      const fetched = await repository.getByNumber(item.boardNumber);
+      if (fetched !== undefined) {
+        fetched.title = 'Changed';
+      }
+
+      expect((await getOrFail(item.id)).title).toBe('Original');
+    });
+
     it('replaces an item saved twice with the same id', async () => {
       const item = th.makeWorkItem();
       await repository.save(item);

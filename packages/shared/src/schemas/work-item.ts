@@ -21,6 +21,30 @@ export type WorkItemIdInput = z.infer<typeof WorkItemIdInputSchema>;
 export const WorkItemNumberSchema = z.int().min(1).brand<'WorkItemNumber'>();
 export type WorkItemNumber = z.infer<typeof WorkItemNumberSchema>;
 
+const ITEM_PREFIX = 'PK';
+
+/** How an item is named, such as `PK-12`. */
+export function formatItemNumber(boardNumber: WorkItemNumber): string {
+  return `${ITEM_PREFIX}-${String(boardNumber)}`;
+}
+
+const ITEM_NAME = new RegExp(`^${ITEM_PREFIX}-\\d+$`, 'i');
+
+/**
+ * How a script or a person points at one item: by its name, `PK-12` in either case, or by its id. Anything
+ * that is not a possible name, `PK-0` included, is taken for an id.
+ */
+export const WorkItemReferenceSchema = z.union([
+  z
+    .string()
+    .regex(ITEM_NAME)
+    .transform((name) => Number(name.slice(ITEM_PREFIX.length + 1)))
+    .pipe(WorkItemNumberSchema)
+    .transform((boardNumber) => ({ boardNumber })),
+  WorkItemIdSchema.transform((id) => ({ id })),
+]);
+export type WorkItemReference = z.infer<typeof WorkItemReferenceSchema>;
+
 export const WorkItemSchema = z.object({
   id: WorkItemIdSchema,
   boardNumber: WorkItemNumberSchema,

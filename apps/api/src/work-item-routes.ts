@@ -3,7 +3,7 @@ import {
   CreateWorkItemInputSchema,
   MoveWorkItemInputSchema,
   UpdateWorkItemInputSchema,
-  WorkItemIdInputSchema,
+  WorkItemReferenceSchema,
   WorkItemSchema,
 } from '@personalkanban/shared';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
@@ -11,6 +11,11 @@ import { z } from 'zod';
 import { requireUser } from './auth-routes';
 import type { ContextServices } from './fastify-context';
 import { ApiErrorSchema } from './rest-errors';
+
+// Which item is meant comes from the address: `PK-12` or the id.
+const ItemParamsSchema = z.object({
+  id: WorkItemReferenceSchema.describe('The item name, such as PK-12, or its id'),
+});
 
 // The id arrives in the address, so each body is the shared input without it.
 const UpdateBodySchema = UpdateWorkItemInputSchema.omit({ id: true });
@@ -31,6 +36,8 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
   app.addHook('onRequest', async (request, reply) => {
     await requireUser(auth, request, reply);
   });
+
+  const idOf = (params: z.infer<typeof ItemParamsSchema>) => workItems.resolveId(params.id);
 
   app.get(
     '/board',
@@ -71,12 +78,13 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
     {
       schema: {
         summary: "Change an item's title or notes",
-        params: WorkItemIdInputSchema,
+        params: ItemParamsSchema,
         body: UpdateBodySchema,
         response: { 200: WorkItemSchema, ...STATE_ERRORS },
       },
     },
-    (request) => workItems.updateWorkItem({ ...request.body, id: request.params.id }),
+    async (request) =>
+      workItems.updateWorkItem({ ...request.body, id: await idOf(request.params) }),
   );
 
   app.post(
@@ -84,12 +92,12 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
     {
       schema: {
         summary: 'Move an item to a position in a column',
-        params: WorkItemIdInputSchema,
+        params: ItemParamsSchema,
         body: MoveBodySchema,
         response: { 200: WorkItemSchema, ...STATE_ERRORS },
       },
     },
-    (request) => workItems.moveWorkItem({ ...request.body, id: request.params.id }),
+    async (request) => workItems.moveWorkItem({ ...request.body, id: await idOf(request.params) }),
   );
 
   app.post(
@@ -97,11 +105,11 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
     {
       schema: {
         summary: 'Take an item off the board',
-        params: WorkItemIdInputSchema,
+        params: ItemParamsSchema,
         response: { 200: WorkItemSchema, ...ITEM_ERRORS },
       },
     },
-    (request) => workItems.archiveWorkItem(request.params),
+    async (request) => workItems.archiveWorkItem({ id: await idOf(request.params) }),
   );
 
   app.post(
@@ -109,11 +117,11 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
     {
       schema: {
         summary: 'Put an archived item back on the board',
-        params: WorkItemIdInputSchema,
+        params: ItemParamsSchema,
         response: { 200: WorkItemSchema, ...ITEM_ERRORS },
       },
     },
-    (request) => workItems.restoreWorkItem(request.params),
+    async (request) => workItems.restoreWorkItem({ id: await idOf(request.params) }),
   );
 
   app.delete(
@@ -121,12 +129,12 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
     {
       schema: {
         summary: 'Remove an archived item for good',
-        params: WorkItemIdInputSchema,
+        params: ItemParamsSchema,
         response: { 204: z.undefined(), ...STATE_ERRORS },
       },
     },
     async (request, reply) => {
-      await workItems.deleteWorkItem(request.params);
+      await workItems.deleteWorkItem({ id: await idOf(request.params) });
       return reply.status(204).send();
     },
   );

@@ -37,6 +37,15 @@ export class SqliteWorkItemRepository implements WorkItemRepository {
     return row === undefined ? undefined : WorkItemSchema.parse(row);
   }
 
+  async getByNumber(boardNumber: WorkItemNumber): Promise<WorkItem | undefined> {
+    const row = await this.db
+      .selectFrom('workItems')
+      .selectAll()
+      .where('boardNumber', '=', boardNumber)
+      .executeTakeFirst();
+    return row === undefined ? undefined : WorkItemSchema.parse(row);
+  }
+
   async save(workItem: WorkItem): Promise<void> {
     await upsert(this.db, workItem);
   }
