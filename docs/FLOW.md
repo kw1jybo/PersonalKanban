@@ -480,7 +480,7 @@ At startup:
                                buildServer({ databaseFile })
  apps/api/src/server.ts        createAppServices(file)            once, before listening
                                app.addHook('onClose', close)      closes the database with the app
- apps/api/src/composition.ts   open, migrate, build the repository and the service
+ apps/api/src/composition.ts   open, migrate, build the repositories and the two services
 ```
 
 A relative path is taken from the repository root, because `pnpm dev` runs the API from inside `apps/api`.
@@ -520,9 +520,12 @@ means rebuilding the table), and `migrations.test.ts` fails until there is one.
 versions run the same tests. SQLite is the stricter of the two: it refuses a duplicate board number, which the
 `Map` never checked, so the contract tests give their items different numbers.
 
-## Signing in (in `core` only, for now)
+The user and session repositories have contracts of their own, run the same way.
 
-Slice 4a added the rules. No request reaches them yet: the procedures and the cookie come in slice 4c.
+## Signing in (no request reaches it yet)
+
+Slice 4a added the rules in `core`, and 4b gave them real storage and a way to create the account. The
+procedures and the cookie come in slice 4c.
 
 ```
  createAuthService(deps)
@@ -551,7 +554,31 @@ a token is stored, someone who reads the database cannot sign in with what they 
 ### What `core` is handed
 
 `core` has no `crypto`, so `AuthDeps` supplies the password hasher, the token maker and the token hash, along with
-the clock and the two repositories. The tests pass simple fakes. The real ones arrive in slice 4b.
+the clock and the two repositories. The tests of `core` pass simple fakes. `composition.ts` passes the real ones:
+
+| Needed              | Real one                          | What it does                                        |
+| ------------------- | --------------------------------- | --------------------------------------------------- |
+| `passwordHasher`    | `apps/api/src/password-hasher.ts` | `scrypt`, salted, stored as `scrypt$N$r$p$salt$key` |
+| `newSessionToken`   | `apps/api/src/session-tokens.ts`  | 32 random bytes                                     |
+| `hashToken`         | `apps/api/src/session-tokens.ts`  | SHA-256                                             |
+| `users`, `sessions` | `packages/db`                     | The `users` and `sessions` tables                   |
+
+The two hashes differ on purpose. A person chooses a password, so it can be guessed: its hash is salted and slow,
+which makes guessing from a stolen database slow too. A token is 256 random bits, so there is nothing to guess,
+and it must give the same hash every time for its session to be found.
+
+### Creating the account
+
+```
+ pnpm set-password
+ set-password.ts           createAppServices(databaseFile(env.DATABASE_URL))
+ set-password-command.ts   asks, through prompter.ts: username, then the password twice (hidden)
+                           the two match?  SetPasswordInputSchema accepts them?
+ auth-service.ts           setPassword: hash, save the account, sign out every session
+```
+
+The password is asked for, not typed on the command line, where the shell would keep it in its history. The
+command can run while the API is running: they share the database file.
 
 ### Guessing
 

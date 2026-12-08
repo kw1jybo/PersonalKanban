@@ -1,10 +1,24 @@
 import { randomUUID } from 'node:crypto';
-import { createWorkItemService, type WorkItemService } from '@personalkanban/core';
-import { migrateToLatest, openDatabase, SqliteWorkItemRepository } from '@personalkanban/db';
-import { WorkItemIdSchema } from '@personalkanban/shared';
+import {
+  createAuthService,
+  createWorkItemService,
+  type AuthService,
+  type WorkItemService,
+} from '@personalkanban/core';
+import {
+  migrateToLatest,
+  openDatabase,
+  SqliteSessionRepository,
+  SqliteUserRepository,
+  SqliteWorkItemRepository,
+} from '@personalkanban/db';
+import { UserIdSchema, WorkItemIdSchema } from '@personalkanban/shared';
+import { createScryptPasswordHasher } from './password-hasher';
+import { hashToken, newSessionToken } from './session-tokens';
 
 export interface AppServices {
   workItems: WorkItemService;
+  auth: AuthService;
   /** Releases what the services hold open. Call it once, when the server stops. */
   close: () => Promise<void>;
 }
@@ -14,12 +28,23 @@ export async function createAppServices(databaseFile: string): Promise<AppServic
   const db = openDatabase(databaseFile);
   await migrateToLatest(db);
 
-  const repository = new SqliteWorkItemRepository(db);
   const now = () => new Date();
-  const newId = () => WorkItemIdSchema.parse(randomUUID());
 
   return {
-    workItems: createWorkItemService({ repository, now, newId }),
+    workItems: createWorkItemService({
+      repository: new SqliteWorkItemRepository(db),
+      now,
+      newId: () => WorkItemIdSchema.parse(randomUUID()),
+    }),
+    auth: createAuthService({
+      users: new SqliteUserRepository(db),
+      sessions: new SqliteSessionRepository(db),
+      passwordHasher: createScryptPasswordHasher(),
+      now,
+      newUserId: () => UserIdSchema.parse(randomUUID()),
+      newSessionToken,
+      hashToken,
+    }),
     close: () => db.destroy(),
   };
 }
