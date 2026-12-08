@@ -229,8 +229,9 @@ You sign in with a password, and the board is closed to anyone who has not.
 | Account          | One, with a username and password, set by a command run on the server (4b). No sign-up page                        |
 | Usernames        | Trimmed and lowercased, so `Ada` and `ada` are the same                                                            |
 | Password rules   | 12 to 128 characters when set. Signing in only checks it is not empty or oversized                                 |
-| Hashing          | `scrypt`, built into Node (4b)                                                                                     |
-| Sessions         | A random token the browser keeps; only a hash of it is stored. Lasts 30 days from signing in                       |
+| Hashing          | `scrypt`, built into Node, at OWASP's minimum cost. The cost is stored in each hash, so it can be raised later     |
+| The command      | `pnpm set-password` asks for the password twice, hidden, so it is never in the shell's history                     |
+| Sessions         | A random token the browser keeps; only a SHA-256 hash of it is stored. Lasts 30 days from signing in               |
 | Password change  | Signs out every session                                                                                            |
 | Guessing         | After 5 failures in a row, attempts are refused for 1 minute. Counted in `core`, one at a time, in memory          |
 | What that allows | Someone who keeps guessing can also delay the owner's sign-in. Acceptable for one user; nothing is locked for good |

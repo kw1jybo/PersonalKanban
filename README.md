@@ -12,7 +12,7 @@ the database to the browser, with no hand-written duplicates.
 | ----------------- | ------------------------------------------------------------------------------------------- |
 | `packages/shared` | zod schemas and the types inferred from them. The single source of truth.                   |
 | `packages/core`   | Plain TypeScript service layer and domain errors. No HTTP or tRPC knowledge.                |
-| `packages/db`     | SQLite storage for work items, with Kysely, behind the repository interface in `core`.      |
+| `packages/db`     | SQLite storage with Kysely, behind the repository interfaces in `core`.                     |
 | `apps/api`        | Fastify server. The tRPC adapter is a thin layer over `core` (REST arrives in milestone 5). |
 | `apps/web`        | React, Vite and TanStack Query. Talks to the API through the inferred `AppRouter` type.     |
 
@@ -31,6 +31,9 @@ pnpm dev            # API on :3000, web on :5173 (Vite proxies /trpc to the API)
 
 The board is stored in `dev.db` at the repository root, created on first run. Set `DATABASE_URL` in `.env` to
 use another file.
+
+`pnpm set-password` creates your account, or changes its username and password. The board does not ask you to
+sign in yet.
 
 Checks (the same ones CI runs): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`.
 
