@@ -25,7 +25,7 @@ request travels through the code today.
 | Where delete is       | Only an archived item can be deleted, from the Archive tab, after a confirm step. `core` enforces "archive first"                            | Decided |
 | Order inside a column | An integer `position`; a move names the target state and index                                                                               | Decided |
 | Archived items        | Read-only: update and move throw `ConflictError`, even when nothing would change. Only restore and delete work on them                       | Decided |
-| Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. Lookup by it comes later                                                     | Decided |
+| Item reference        | Integer `boardNumber` per item, shown as `PK-12`. Never reused. The REST API accepts it in place of the id                                   | Decided |
 | Titles                | Not unique. The `boardNumber` is how a person points at an item                                                                              | Decided |
 | Reaching the service  | Through the tRPC context (`ctx.workItems`). `apps/api/src/composition.ts` builds the real one; `buildServer` takes an optional one for tests | Decided |
 | Where data lives (M2) | In the API's memory, one store per `buildServer` call. A page refresh keeps items; an API restart empties the board                          | Decided |
@@ -278,6 +278,6 @@ Not part of it: deployment. Nothing yet serves the built web app or sets it up b
 
 - **Position strategy.** Integer positions mean a move renumbers the items in the affected columns. That is
   simple and fine for one user, and drag and drop (2f) keeps it. Fractional ordering would avoid renumbering.
-- **Lookup by item number.** Later: a `getByNumber` on the repository, and move, archive and delete inputs that
-  accept `PK-12` as well as an id. A zod transform can parse `pk-12` back to `12`.
+- **Item names in tRPC.** The REST API accepts `PK-12`; the tRPC inputs still take ids, which is all the web
+  app needs.
 - **Numbers per board.** One board means one counter. With more boards or users it becomes per board.

@@ -145,6 +145,42 @@ describe('REST work items', () => {
     await th.expectEmptyBoard(app);
   });
 
+  describe('an item named like PK-1', () => {
+    it('can be used in place of the id, in either case, by every item route', async () => {
+      await create('Named');
+
+      const replies = [
+        await send('PATCH', '/api/items/PK-1', { title: 'Renamed' }),
+        await send('POST', '/api/items/pk-1/move', { state: 'done', position: 0 }),
+        await send('POST', '/api/items/PK-1/archive'),
+        await send('POST', '/api/items/PK-1/restore'),
+        await send('POST', '/api/items/PK-1/archive'),
+        await send('DELETE', '/api/items/PK-1'),
+      ];
+
+      expect(replies.map((reply) => reply.statusCode)).toEqual([200, 200, 200, 200, 200, 204]);
+      expect(await archive()).toEqual([]);
+      await th.expectEmptyBoard(app);
+    });
+
+    it('picks the item with that number', async () => {
+      await create('First');
+      await create('Second');
+
+      await send('PATCH', '/api/items/PK-2', { title: 'Renamed' });
+      const result = await board();
+
+      expect(result.backlog.map((item) => item.title)).toEqual(['First', 'Renamed']);
+    });
+
+    it('answers 404 for a number no item has', async () => {
+      const res = await send('POST', '/api/items/PK-9/archive');
+
+      expect(res.statusCode).toBe(404);
+      expect(res.json()).toStrictEqual({ message: 'Work item PK-9 not found' });
+    });
+  });
+
   it.each([
     { method: 'PATCH', path: '', payload: { title: 'x' } },
     { method: 'POST', path: '/move', payload: { state: 'done', position: 0 } },

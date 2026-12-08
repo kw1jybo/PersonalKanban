@@ -22,6 +22,11 @@ export class InMemoryWorkItemRepository implements WorkItemRepository {
     return Promise.resolve(item === undefined ? undefined : { ...item });
   }
 
+  getByNumber(boardNumber: WorkItemNumber): Promise<WorkItem | undefined> {
+    const item = [...this.items.values()].find((stored) => stored.boardNumber === boardNumber);
+    return Promise.resolve(item === undefined ? undefined : { ...item });
+  }
+
   save(workItem: WorkItem): Promise<void> {
     this.items.set(workItem.id, { ...workItem });
     return Promise.resolve();

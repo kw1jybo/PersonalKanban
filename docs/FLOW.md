@@ -723,6 +723,24 @@ curl -c cookies.txt -H 'Content-Type: application/json' \
 curl -b cookies.txt http://127.0.0.1:3000/api/board
 ```
 
+### `PK-12` in place of an id
+
+Every `/api/items/{id}` route takes the item's name as well as its id.
+
+```
+ POST /api/items/pk-12/archive
+ work-item-routes.ts    params checked against WorkItemReferenceSchema (shared)
+                          "pk-12"      --> { boardNumber: 12 }
+                          anything else --> { id: "..." }
+ work-item-service.ts   resolveId: a number is looked up (404 "Work item PK-12 not found"); an id passes
+ work-item-routes.ts    archiveWorkItem({ id })
+```
+
+The schema does the parsing, so the handler receives one of two shapes and `'id' in reference` tells TypeScript
+which. Looking up and then acting are two steps, which is safe here because a board number never changes and is
+never reused. The new `getByNumber` is part of the repository interface, so the same contract tests run against
+the in-memory and SQLite versions.
+
 ## Running it
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000
