@@ -127,6 +127,7 @@ describe('workItem router - update', () => {
   it.each(rejectedCases)('updated $name', async ({ sent, code, field }) => {
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.update',
       payload: { id: createdItem.id, ...sent },
     });
@@ -141,6 +142,7 @@ describe('workItem router - update', () => {
   it('rejects an unknown id with 404', async () => {
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.update',
       payload: { id: 'non-existent-id', title: 'Updated Title' },
     });

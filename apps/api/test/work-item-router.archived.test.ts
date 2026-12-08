@@ -19,7 +19,11 @@ describe('workItem router - archived', () => {
   });
 
   it('is an empty list when nothing is archived', async () => {
-    const res = await app.inject({ method: 'GET', url: '/trpc/workItem.archived' });
+    const res = await app.inject({
+      method: 'GET',
+      cookies: th.SIGNED_IN,
+      url: '/trpc/workItem.archived',
+    });
 
     expect(res.statusCode).toBe(200);
     expect(th.resultData(res)).toStrictEqual([]);

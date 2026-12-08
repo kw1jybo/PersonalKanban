@@ -76,6 +76,7 @@ describe('workItem router - create', () => {
     // server runs them at the same time.
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.create,workItem.create?batch=1',
       payload: { 0: { title: 'A', state: 'todo' }, 1: { title: 'B', state: 'todo' } },
     });
@@ -124,6 +125,7 @@ describe('workItem router - create', () => {
   it.each(rejectedCases)('$name is rejected', async ({ sent, code, field }) => {
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.create',
       payload: sent,
     });

@@ -47,13 +47,19 @@ describe('HTTP server', () => {
     expect(res.statusCode).toBe(400);
   });
 
-  // The router tests supply their own service; this one goes through the real wiring.
-  it('serves work items with the real service', async () => {
-    const item = await th.createItem(app, { title: 'Smoke test' });
+  it('keeps the board closed to a request that is not signed in', async () => {
+    const res = await app.inject({ method: 'GET', url: '/trpc/workItem.board' });
 
-    expect(item.boardNumber).toBe(1);
+    expect(res.statusCode).toBe(401);
   });
 });
+
+/** What `pnpm set-password` does to a database. */
+async function makeAccount(databaseFile: string): Promise<void> {
+  const services = await createAppServices(databaseFile);
+  await services.auth.setPassword(th.TEST_CREDENTIALS);
+  await services.close();
+}
 
 describe('HTTP server on a database file', () => {
   let directory: string;
@@ -69,13 +75,15 @@ describe('HTTP server on a database file', () => {
 
   it('still has the board after a restart', async () => {
     const options = { logLevel: 'silent', databaseFile: join(directory, 'kanban.db') };
+    await makeAccount(options.databaseFile);
     const before = await buildServer(options);
-    const first = await th.createItem(before, { title: 'Before the restart' });
+    const cookies = th.cookiesFrom(await th.login(before));
+    const first = await th.createItem(before, { title: 'Before the restart' }, cookies);
     await before.close();
 
     const after = await buildServer(options);
-    const board = await th.getBoard(after);
-    const second = await th.createItem(after, { title: 'After the restart' });
+    const board = await th.getBoard(after, cookies);
+    const second = await th.createItem(after, { title: 'After the restart' }, cookies);
     await after.close();
 
     expect(board).toStrictEqual({
@@ -92,13 +100,11 @@ describe('HTTP server on a database file', () => {
   // The real hasher, tokens, cookie and tables together.
   it('signs in with the account in the database, and stays signed in after a restart', async () => {
     const options = { logLevel: 'silent', databaseFile: join(directory, 'kanban.db') };
-    const services = await createAppServices(options.databaseFile);
-    await services.auth.setPassword(th.TEST_CREDENTIALS);
-    await services.close();
+    await makeAccount(options.databaseFile);
 
     const before = await buildServer(options);
     const res = await th.login(before);
-    const cookies = Object.fromEntries(res.cookies.map(({ name, value }) => [name, value]));
+    const cookies = th.cookiesFrom(res);
     await before.close();
 
     const after = await buildServer(options);

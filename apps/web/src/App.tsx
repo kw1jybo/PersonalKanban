@@ -1,46 +1,27 @@
-import { useState } from 'react';
-import { AddItemForm } from './AddItemForm';
-import { ArchivePage } from './ArchivePage';
-import { Board } from './Board';
-
-type Tab = 'board' | 'archive';
-
-const TABS: readonly { id: Tab; label: string }[] = [
-  { id: 'board', label: 'Board' },
-  { id: 'archive', label: 'Archive' },
-];
+import { useQuery } from '@tanstack/react-query';
+import { LoginPage } from './LoginPage';
+import { SignedInApp } from './SignedInApp';
+import { useTRPC } from './trpc';
 
 export function App() {
-  const [tab, setTab] = useState<Tab>('board');
-
   return (
     <main
       style={{ fontFamily: 'system-ui', maxWidth: 1200, margin: '2rem auto', padding: '0 1rem' }}
     >
       <h1>PersonalKanban</h1>
-      <nav style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
-        {TABS.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => {
-              setTab(id);
-            }}
-            aria-pressed={tab === id}
-            style={{ fontWeight: tab === id ? 'bold' : 'normal' }}
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
-      {tab === 'board' ? (
-        <>
-          <AddItemForm />
-          <Board />
-        </>
-      ) : (
-        <ArchivePage />
-      )}
+      <SignInGate />
     </main>
   );
+}
+
+/** Shows the sign-in page or the board, depending on what the API says about this browser. */
+function SignInGate() {
+  const trpc = useTRPC();
+  const me = useQuery(trpc.auth.me.queryOptions());
+
+  // Checked first, so a failed re-check does not take an open board off the screen.
+  if (me.data === undefined) {
+    return me.isError ? <p role="alert">Error: {me.error.message}</p> : <p>Loading…</p>;
+  }
+  return me.data === null ? <LoginPage /> : <SignedInApp user={me.data} />;
 }

@@ -115,6 +115,11 @@ export async function makeTestApp(): Promise<TestApp> {
   };
 }
 
+/** The cookies a reply set, ready to send with the next request. */
+export function cookiesFrom(res: LightMyRequestResponse): Record<string, string> {
+  return Object.fromEntries(res.cookies.map(({ name, value }) => [name, value]));
+}
+
 /** Sends a sign-in, successful or not. */
 export function login(
   app: FastifyInstance,
@@ -153,15 +158,22 @@ export function validationIssues(res: LightMyRequestResponse): z.infer<typeof Is
 }
 
 /** Fetches the board, failing the test unless the request succeeds. */
-export async function getBoard(app: FastifyInstance): Promise<Board> {
-  const res = await app.inject({ method: 'GET', url: '/trpc/workItem.board' });
+export async function getBoard(
+  app: FastifyInstance,
+  cookies: Record<string, string> = SIGNED_IN,
+): Promise<Board> {
+  const res = await app.inject({ method: 'GET', url: '/trpc/workItem.board', cookies });
 
   expect(res.statusCode).toBe(200);
   return BoardSchema.parse(resultData(res));
 }
 
 export async function expectEmptyBoard(app: FastifyInstance): Promise<void> {
-  const res = await app.inject({ method: 'GET', url: '/trpc/workItem.board' });
+  const res = await app.inject({
+    method: 'GET',
+    url: '/trpc/workItem.board',
+    cookies: SIGNED_IN,
+  });
 
   expect(res.statusCode).toBe(200);
   // The raw data, not `BoardSchema.parse`, which would drop any unexpected extra property.
@@ -176,7 +188,11 @@ export async function expectEmptyBoard(app: FastifyInstance): Promise<void> {
 
 /** Fetches the archived items, failing the test unless the request succeeds. */
 export async function getArchived(app: FastifyInstance): Promise<WorkItem[]> {
-  const res = await app.inject({ method: 'GET', url: '/trpc/workItem.archived' });
+  const res = await app.inject({
+    method: 'GET',
+    url: '/trpc/workItem.archived',
+    cookies: SIGNED_IN,
+  });
 
   expect(res.statusCode).toBe(200);
   return z.array(WorkItemSchema).parse(resultData(res));
@@ -189,16 +205,22 @@ async function mutateItem(
   app: FastifyInstance,
   mutation: ItemMutation,
   payload: object,
+  cookies: Record<string, string> = SIGNED_IN,
 ): Promise<WorkItem> {
-  const res = await app.inject({ method: 'POST', url: `/trpc/workItem.${mutation}`, payload });
+  const url = `/trpc/workItem.${mutation}`;
+  const res = await app.inject({ method: 'POST', url, payload, cookies });
 
   expect(res.statusCode).toBe(200);
   return WorkItemSchema.parse(resultData(res));
 }
 
 /** Creates an item through the API. `payload` is loose so a test can send what a client shouldn't. */
-export function createItem(app: FastifyInstance, payload: object): Promise<WorkItem> {
-  return mutateItem(app, 'create', payload);
+export function createItem(
+  app: FastifyInstance,
+  payload: object,
+  cookies?: Record<string, string>,
+): Promise<WorkItem> {
+  return mutateItem(app, 'create', payload, cookies);
 }
 
 export function updateItem(app: FastifyInstance, payload: object): Promise<WorkItem> {

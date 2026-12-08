@@ -26,14 +26,14 @@ Requires Node 22+ and pnpm 10.
 ```sh
 pnpm install
 cp .env.example .env
+pnpm set-password   # create your account; the board asks you to sign in
 pnpm dev            # API on :3000, web on :5173 (Vite proxies /trpc to the API)
 ```
 
 The board is stored in `dev.db` at the repository root, created on first run. Set `DATABASE_URL` in `.env` to
 use another file.
 
-`pnpm set-password` creates your account, or changes its username and password. The board does not ask you to
-sign in yet.
+Run `pnpm set-password` again to change the username or password. Doing so signs out every browser.
 
 Checks (the same ones CI runs): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`.
 

@@ -163,6 +163,7 @@ describe('workItem router - move', () => {
 
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.move',
       payload: { id, state: 'done', position: 0, ...sent },
     });
@@ -177,6 +178,7 @@ describe('workItem router - move', () => {
   it('rejects an unknown id with 404', async () => {
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.move',
       payload: { id: 'non-existent-id', state: 'done', position: 0 },
     });

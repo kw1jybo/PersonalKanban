@@ -40,7 +40,12 @@ describe('workItem router - delete', () => {
   it('refuses to delete an item that is not archived with 409', async () => {
     const { id } = th.itemAt(initialBoard.todo, 0);
 
-    const res = await app.inject({ method: 'POST', url: '/trpc/workItem.delete', payload: { id } });
+    const res = await app.inject({
+      method: 'POST',
+      cookies: th.SIGNED_IN,
+      url: '/trpc/workItem.delete',
+      payload: { id },
+    });
     const archivedList = await th.getArchived(app);
     const boardAfter = await th.getBoard(app);
 
@@ -54,14 +59,24 @@ describe('workItem router - delete', () => {
     const { id } = toDelete;
     await th.deleteItem(app, { id });
 
-    const res = await app.inject({ method: 'POST', url: '/trpc/workItem.delete', payload: { id } });
+    const res = await app.inject({
+      method: 'POST',
+      cookies: th.SIGNED_IN,
+      url: '/trpc/workItem.delete',
+      payload: { id },
+    });
 
     expect(res.statusCode).toBe(404);
     expect(res.json()).toMatchObject({ error: { message: `Work item ${id} not found` } });
   });
 
   it.each(th.REJECTED_ID_CASES)('rejects $name with 400', async ({ sent, code }) => {
-    const res = await app.inject({ method: 'POST', url: '/trpc/workItem.delete', payload: sent });
+    const res = await app.inject({
+      method: 'POST',
+      cookies: th.SIGNED_IN,
+      url: '/trpc/workItem.delete',
+      payload: sent,
+    });
     const archivedList = await th.getArchived(app);
 
     expect(res.statusCode).toBe(400);
@@ -72,6 +87,7 @@ describe('workItem router - delete', () => {
   it('rejects an unknown id with 404', async () => {
     const res = await app.inject({
       method: 'POST',
+      cookies: th.SIGNED_IN,
       url: '/trpc/workItem.delete',
       payload: { id: 'non-existent-id' },
     });

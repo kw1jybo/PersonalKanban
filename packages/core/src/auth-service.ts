@@ -23,7 +23,7 @@ export interface SignIn {
 
 export function createAuthService(deps: AuthDeps) {
   // Sign-ins take turns. Otherwise many sent at once would all be checked before the first failure had been
-  // counted. It also keeps a sign-in with the old password from finishing after the password has changed.
+  // counted. A password change made through this service takes a turn too.
   const queue = createTaskQueue();
   let failuresInARow = 0;
   let pausedUntil = 0;
@@ -56,11 +56,21 @@ export function createAuthService(deps: AuthDeps) {
       }
       throw new UnauthorizedError('Wrong username or password');
     }
-    failuresInARow = 0;
 
     const token = deps.newSessionToken();
+    const tokenHash = deps.hashToken(token);
     const expiresAt = new Date(now + SESSION_LIFETIME_MS).toISOString();
-    await deps.sessions.save({ tokenHash: deps.hashToken(token), userId: user.id, expiresAt });
+    await deps.sessions.save({ tokenHash, userId: user.id, expiresAt });
+
+    // `pnpm set-password` is another process, which the queue cannot hold back. It may have changed the account
+    // and cleared the sessions while the password was being checked, before this one was saved. Reading the
+    // account again catches that. A change made after this read clears the session itself.
+    const current = await deps.users.get();
+    if (current?.passwordHash !== user.passwordHash) {
+      await deps.sessions.delete(tokenHash);
+      throw new UnauthorizedError('Wrong username or password');
+    }
+    failuresInARow = 0;
 
     // Parsing with the public schema drops the password hash.
     return { token, expiresAt, user: PublicUserSchema.parse(user) };
