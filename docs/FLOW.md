@@ -622,7 +622,7 @@ The router never sees Fastify. The context hands it a `SessionCookie` with `toke
 `fastify-context.ts` knows how HTTP carries it.
 
 Behind a proxy that handles HTTPS, Fastify sees plain HTTP and would leave `Secure` off. Setting up a deployment
-would need Fastify's `trustProxy` option.
+is what `TRUST_PROXY` is for; see "One server in a deployment".
 
 ### The board is closed
 
@@ -740,6 +740,27 @@ The schema does the parsing, so the handler receives one of two shapes and `'id'
 which. Looking up and then acting are two steps, which is safe here because a board number never changes and is
 never reused. The new `getByNumber` is part of the repository interface, so the same contract tests run against
 the in-memory and SQLite versions.
+
+## One server in a deployment
+
+```
+ development                              deployment
+ browser --> Vite :5173 --> API :3000     browser --> API :3000
+             (pages)        (/trpc)                    /            the built web app (WEB_DIR)
+                                                       /trpc, /api  as before
+```
+
+`pnpm --filter @personalkanban/web build` writes the page and its script to `apps/web/dist`. With `WEB_DIR`
+naming that folder, `server.ts` serves it. Nothing in the web app changes: it asks for `/trpc` on whatever
+address the page came from.
+
+| Setting       | Why                                                                                                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WEB_DIR`     | Which folder to serve. A folder without `index.html` stops the server at startup                                                                                                                     |
+| `TRUST_PROXY` | A proxy that handles HTTPS talks plain HTTP to the server. With this on, its `X-Forwarded-Proto` is believed, and the cookie is marked `Secure`. Off by default, because anyone can send that header |
+
+`shutdown.ts` closes the server on Ctrl+C or when a container is stopped, so requests in progress finish and the
+database is closed.
 
 ## Running it
 

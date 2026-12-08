@@ -2,7 +2,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { databaseFile, loadEnv } from '../src/env';
+import { databaseFile, loadEnv, webDirectory } from '../src/env';
 
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -15,6 +15,8 @@ describe('loadEnv', () => {
       PORT: 3000,
       LOG_LEVEL: 'info',
       DATABASE_URL: 'file:./dev.db',
+      WEB_DIR: '',
+      TRUST_PROXY: false,
     });
   });
 
@@ -32,6 +34,38 @@ describe('loadEnv', () => {
       expect(loading).toThrow(/DATABASE_URL must be/);
     },
   );
+});
+
+describe('TRUST_PROXY', () => {
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('reads "%s"', (value, expected) => {
+    const env = loadEnv({ TRUST_PROXY: value });
+
+    expect(env.TRUST_PROXY).toBe(expected);
+  });
+
+  // `z.coerce.boolean()` would take any text, "false" included, as true.
+  it('refuses a value that is neither', () => {
+    const loading = () => loadEnv({ TRUST_PROXY: 'maybe' });
+
+    expect(loading).toThrow();
+  });
+});
+
+describe('webDirectory', () => {
+  it('is nothing when WEB_DIR is empty', () => {
+    const result = webDirectory('');
+
+    expect(result).toBeUndefined();
+  });
+
+  it('takes a relative folder from the repository root', () => {
+    const result = webDirectory('apps/web/dist');
+
+    expect(result).toBe(join(REPOSITORY_ROOT, 'apps', 'web', 'dist'));
+  });
 });
 
 describe('databaseFile', () => {
