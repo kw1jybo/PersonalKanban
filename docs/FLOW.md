@@ -762,6 +762,19 @@ address the page came from.
 `shutdown.ts` closes the server on Ctrl+C or when a container is stopped, so requests in progress finish and the
 database is closed.
 
+### In Docker
+
+```
+ docker compose up
+   image   Node 22, the API's TypeScript (run by tsx, not compiled), apps/web/dist
+   port    8080 on the machine --> 3000 in the container
+   volume  data --> /data/kanban.db      stays when the container is replaced
+```
+
+The `Dockerfile` builds in stages: one builds the web app with all the packages, one installs only what the API
+runs with, and the final image takes the results of both. The server runs as an ordinary user, not root, and a
+health check asks `/health` every minute.
+
 ## Running it
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000

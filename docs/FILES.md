@@ -33,23 +33,25 @@ In each workspace, `src/` holds only app code. Tests, test helpers and the repos
 
 ## Root
 
-| File                       | Purpose                                                                                           |
-| -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `package.json`             | Root manifest: scripts (`dev`, `set-password`, `lint`, `test`, `env-doc`...) and shared dev tools |
-| `pnpm-workspace.yaml`      | Declares `apps/*` and `packages/*` as one workspace                                               |
-| `pnpm-lock.yaml`           | Exact resolved dependency versions. Generated; never edit by hand                                 |
-| `tsconfig.base.json`       | Strict TypeScript settings that every package extends                                             |
-| `eslint.config.js`         | Lint rules, including the ban on `any`, the exhaustive-switch check and mandatory braces          |
-| `.prettierrc.json`         | Formatter settings                                                                                |
-| `.prettierignore`          | Files the formatter skips (lockfile, the generated environment doc)                               |
-| `.nvmrc`                   | The Node version to use                                                                           |
-| `.env.example`             | Template for your local `.env` (`HOST`, `PORT`, `LOG_LEVEL`, `DATABASE_URL`)                      |
-| `.gitignore`               | Files git ignores (`node_modules`, `.env`, local databases...)                                    |
-| `.gitattributes`           | Forces LF line endings, so Prettier agrees on Windows and in CI                                   |
-| `LICENSE`                  | MIT license                                                                                       |
-| `README.md`                | Project overview, layout and type-design notes                                                    |
-| `CLAUDE.md`                | Instructions for Claude working in this repo: commands, rules, workflow                           |
-| `.github/workflows/ci.yml` | The checks GitHub runs on every push and pull request                                             |
+| File                          | Purpose                                                                                                         |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `package.json`                | Root manifest: scripts (`dev`, `set-password`, `lint`, `test`, `env-doc`...) and shared dev tools               |
+| `pnpm-workspace.yaml`         | Declares `apps/*` and `packages/*` as one workspace                                                             |
+| `pnpm-lock.yaml`              | Exact resolved dependency versions. Generated; never edit by hand                                               |
+| `tsconfig.base.json`          | Strict TypeScript settings that every package extends                                                           |
+| `eslint.config.js`            | Lint rules, including the ban on `any`, the exhaustive-switch check and mandatory braces                        |
+| `.prettierrc.json`            | Formatter settings                                                                                              |
+| `.prettierignore`             | Files the formatter skips (lockfile, the generated environment doc)                                             |
+| `.nvmrc`                      | The Node version to use                                                                                         |
+| `.env.example`                | Template for your local `.env` (`HOST`, `PORT`, `LOG_LEVEL`, `WEB_DIR`, `TRUST_PROXY`, `DATABASE_URL`)          |
+| `Dockerfile`, `.dockerignore` | The image for a deployment: the API and the built web app. `.dockerignore` keeps `.env` and databases out of it |
+| `compose.yaml`                | Runs that image on port 8080, with the database on a volume                                                     |
+| `.gitignore`                  | Files git ignores (`node_modules`, `.env`, local databases...)                                                  |
+| `.gitattributes`              | Forces LF line endings, so Prettier agrees on Windows and in CI                                                 |
+| `LICENSE`                     | MIT license                                                                                                     |
+| `README.md`                   | Project overview, layout and type-design notes                                                                  |
+| `CLAUDE.md`                   | Instructions for Claude working in this repo: commands, rules, workflow                                         |
+| `.github/workflows/ci.yml`    | The checks GitHub runs on every push and pull request, including that the image builds and starts               |
 
 ## docs and scripts
 

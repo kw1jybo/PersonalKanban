@@ -1,0 +1,15 @@
+.git
+.github
+.vscode
+.claude
+docs
+*.md
+**/node_modules
+**/dist
+**/test
+
+# Secrets and local data must never be copied into the image.
+**/.env*
+**/*.db
+**/*.db-*
+**/*.sqlite*

@@ -1,0 +1,22 @@
+name: personalkanban
+
+services:
+  app:
+    build: .
+    image: personalkanban
+    restart: unless-stopped
+    ports:
+      # Not 3000, which `pnpm dev` uses on the same machine.
+      - '8080:3000'
+    environment:
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+volumes:
+  data:

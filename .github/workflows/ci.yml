@@ -24,3 +24,16 @@ jobs:
       - run: pnpm format:check
       - run: pnpm env-doc:check
       - run: pnpm test
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      # Waits until the health check passes, so an image that builds but cannot start fails here.
+      - run: docker compose up --detach --build --wait
+      - run: curl --fail --silent --show-error --output /dev/null http://localhost:8080/
+      - if: failure()
+        run: docker compose logs

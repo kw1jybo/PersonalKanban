@@ -14,6 +14,12 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 
 `pnpm-lock.yaml` holds the exact resolved versions. The ranges below are what the code declares.
 
+## Running in Docker
+
+Running the app, as opposed to developing it, needs only Docker with Compose; Node and pnpm are inside the image.
+The image uses the `node:22-bookworm-slim` base, whose major version matches `.nvmrc`: change both together. The
+image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yaml` passes `TRUST_PROXY` in.
+
 ## Keeping this file in sync
 
 - Add or change a dependency, environment variable or CI action, then run `pnpm env-doc` to regenerate the tables.
@@ -95,5 +101,6 @@ Runner: `ubuntu-latest`. Node comes from `.nvmrc`; pnpm from `packageManager`.
 - `actions/checkout@v7`
 - `pnpm/action-setup@v6`
 - `actions/setup-node@v7`
+- `actions/checkout@v7`
 
 <!-- END GENERATED -->
