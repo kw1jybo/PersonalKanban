@@ -85,6 +85,9 @@ export function makeContext(): Context {
 
 export interface TestApp {
   app: FastifyInstance;
+  /** The services behind the server, for a test to spy on. */
+  auth: AuthService;
+  workItems: WorkItemService;
   /** Moves the board's clock, so a test can tell `createdAt` from a later `updatedAt`. */
   setNow: (date: Date) => void;
   /** Moves the clock that sessions expire by. It is separate, so moving the board's signs nobody out. */
@@ -106,6 +109,8 @@ export async function makeTestApp(): Promise<TestApp> {
 
   return {
     app,
+    auth,
+    workItems,
     setNow: (date) => {
       current = date;
     },

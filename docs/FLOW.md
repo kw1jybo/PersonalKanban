@@ -662,6 +662,39 @@ sign-in page appears. A refused query is not retried.
 
 Hiding the board is only a convenience. The protection is the 401: the API refuses whatever the page shows.
 
+## The REST way in
+
+`/trpc` is for the web app, which shares its types. `/api` is for everything else: scripts, other languages,
+`curl`. Both end in the same two services, so the sign-in pause and the write queue cover both together.
+
+```
+ POST /api/auth/login   { "username": ..., "password": ... }
+ server.ts         the cookie plugin reads cookies; the REST plugin is mounted at /api
+ rest-api.ts       zod validation, error replies and the API description, for these routes only
+ auth-routes.ts    body checked against LoginInputSchema, then auth.login (core)
+                   sets the same cookie as tRPC does; replies 200 with the user
+```
+
+A route says what it takes and what it answers, and everything else follows from that:
+
+```ts
+app.post('/auth/login', {
+  schema: { body: LoginInputSchema, response: { 200: PublicUserSchema, 401: ApiErrorSchema } },
+}, async (request, reply) => { ... request.body is typed ... });
+```
+
+The one `schema` object validates the request, shapes the reply (properties it does not list are left out),
+gives `request.body` its type and writes that route's part of the description.
+
+| What is thrown                         | Reply                                              | Where                                  |
+| -------------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| A domain error from `core`             | 404, 403, 400, 409, 401 or 429                     | `toHttpStatus` in `errors.ts`          |
+| Input that fails its schema            | 400, with `issues`                                 | `rest-errors.ts`                       |
+| Broken JSON or an unknown content type | 400 or 415                                         | Fastify, passed on by `rest-errors.ts` |
+| Anything else                          | 500, `Something went wrong`; details go to the log | `rest-errors.ts`                       |
+
+`toHttpStatus` ends in `assertNever`, like `toTRPCCode`, so a new domain error must be given a status in both.
+
 ## Running it
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000

@@ -8,7 +8,7 @@ import {
 } from '@personalkanban/core';
 import { TRPCError } from '@trpc/server';
 import { describe, expect, it } from 'vitest';
-import { toTRPCCode } from '../src/errors';
+import { toHttpStatus, toTRPCCode } from '../src/errors';
 import { createCallerFactory, publicProcedure, router } from '../src/trpc';
 import * as th from './test-fixtures';
 
@@ -20,6 +20,21 @@ describe('toTRPCCode', () => {
     expect(toTRPCCode(new ConflictError('clash'))).toBe('CONFLICT');
     expect(toTRPCCode(new UnauthorizedError('who?'))).toBe('UNAUTHORIZED');
     expect(toTRPCCode(new TooManyAttemptsError())).toBe('TOO_MANY_REQUESTS');
+  });
+});
+
+describe('toHttpStatus', () => {
+  it.each([
+    { error: new NotFoundError('Board', '1'), status: 404 },
+    { error: new ForbiddenError(), status: 403 },
+    { error: new ValidationError('bad'), status: 400 },
+    { error: new ConflictError('clash'), status: 409 },
+    { error: new UnauthorizedError('who?'), status: 401 },
+    { error: new TooManyAttemptsError(), status: 429 },
+  ])('maps $error.code to $status', ({ error, status }) => {
+    const result = toHttpStatus(error);
+
+    expect(result).toBe(status);
   });
 });
 

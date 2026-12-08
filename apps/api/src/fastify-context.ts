@@ -1,6 +1,7 @@
 import '@fastify/cookie'; // Adds `cookies`, `setCookie` and `clearCookie` to Fastify's types.
 import { SessionTokenSchema } from '@personalkanban/shared';
 import type { CreateFastifyContextOptions } from '@trpc/server/adapters/fastify';
+import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { AppServices } from './composition';
 import type { Context, SessionCookie } from './context';
 
@@ -8,7 +9,8 @@ export const SESSION_COOKIE = 'pk_session';
 
 export type ContextServices = Pick<AppServices, 'auth' | 'workItems'>;
 
-function sessionCookie({ req, res }: CreateFastifyContextOptions): SessionCookie {
+/** The session cookie of a request, for tRPC and for the REST routes. */
+export function sessionCookie(req: FastifyRequest, res: FastifyReply): SessionCookie {
   const sent = SessionTokenSchema.safeParse(req.cookies[SESSION_COOKIE]);
   const options = {
     path: '/',
@@ -37,7 +39,7 @@ function sessionCookie({ req, res }: CreateFastifyContextOptions): SessionCookie
  */
 export function makeCreateContext({ auth, workItems }: ContextServices) {
   return async (request: CreateFastifyContextOptions): Promise<Context> => {
-    const cookie = sessionCookie(request);
+    const cookie = sessionCookie(request.req, request.res);
     const user = cookie.token === undefined ? undefined : await auth.authenticate(cookie.token);
     return { user, sessionCookie: cookie, auth, workItems };
   };
