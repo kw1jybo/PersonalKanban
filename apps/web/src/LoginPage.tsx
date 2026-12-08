@@ -63,7 +63,8 @@ export function LoginPage() {
       {formError && <p role="alert">{formError}</p>}
       {login.isError && <p role="alert">Error: {login.error.message}</p>}
       <p>
-        No account yet? Run <code>pnpm set-password</code> on the server.
+        No account yet? On the server, run <code>pnpm set-password</code>, or with Docker{' '}
+        <code>docker compose exec app npm run set-password</code>.
       </p>
     </form>
   );

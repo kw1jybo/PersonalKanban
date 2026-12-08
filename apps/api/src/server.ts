@@ -34,7 +34,8 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
     services = created;
   }
 
-  app.get('/health', () => ({ status: 'ok' }));
+  // Quiet, because a container's health check asks every minute.
+  app.get('/health', { logLevel: 'warn' }, () => ({ status: 'ok' }));
 
   // Before tRPC and REST, so that their requests arrive with their cookies read.
   await app.register(fastifyCookie);
