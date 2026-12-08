@@ -201,6 +201,14 @@ It changes no behaviour.
 | Migrating      | At startup, before the server listens                                                                    |
 | Tests          | A server built without a file uses SQLite `:memory:`, so no test writes to the real database             |
 
+**Decisions (slice 3c):**
+
+| Decision | Choice                                                                                                                                            |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where    | In the service in `core`, because the rule being protected (one position per item in a column) is its own                                         |
+| How      | A queue of promises: each write waits for the one before it. Reads do not queue                                                                   |
+| What not | No database transaction around a whole operation. That needs a new repository method, and is what a second API process or Postgres would call for |
+
 **Slices:**
 
 | Slice | Goal                                                                                     |
