@@ -272,7 +272,32 @@ Other programs can use the board over ordinary HTTP. The web app stays on tRPC.
 | 5b    | The board and work-item routes, behind one sign-in check                          |
 | 5c    | Items can be addressed as `PK-12` as well as by id                                |
 
-Not part of it: deployment. Nothing yet serves the built web app or sets it up behind HTTPS.
+Not part of it: deployment, which is milestone 6.
+
+### Milestone 6: deployment at home
+
+One command starts the whole app on a machine at home, and the board survives updates.
+
+**Decisions:**
+
+| Decision   | Choice                                                                                 |
+| ---------- | -------------------------------------------------------------------------------------- |
+| Where      | A machine at home, not on the public internet                                          |
+| One server | The API serves the built web app, so there is one process, one port and no CORS        |
+| How        | A Docker image, with the database on a volume                                          |
+| TypeScript | Still run through `tsx`, with no compile step. `tsx` is therefore a runtime dependency |
+| HTTPS      | Not built in. A private network such as Tailscale encrypts the traffic if wanted       |
+
+**Slices:**
+
+| Slice | Goal                                                            |
+| ----- | --------------------------------------------------------------- |
+| 6a    | Serve the web app, stop cleanly, and trust a proxy when told to |
+| 6b    | Dockerfile and compose file; CI builds the image                |
+| 6c    | A backup command and a deployment guide                         |
+
+Left for a public server, if that ever comes: limiting guesses per address, security headers, and turning off
+`/api/docs`.
 
 ## Open questions
 

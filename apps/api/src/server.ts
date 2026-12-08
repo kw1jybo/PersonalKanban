@@ -1,4 +1,7 @@
+import { access } from 'node:fs/promises';
+import { join } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
 import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from '@trpc/server/adapters/fastify';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { createAppServices } from './composition';
@@ -12,10 +15,17 @@ export interface ServerOptions {
   databaseFile?: string;
   /** Lets a test supply its own services; no database is opened then. */
   services?: ContextServices;
+  /** The built web app to serve at `/`. Left out, only the API is served. */
+  webDirectory?: string;
+  /** Believe the `X-Forwarded-*` headers of a proxy in front of the server. */
+  trustProxy?: boolean;
 }
 
 export async function buildServer(options: ServerOptions = {}): Promise<FastifyInstance> {
-  const app = Fastify({ logger: { level: options.logLevel ?? 'info' } });
+  const app = Fastify({
+    logger: { level: options.logLevel ?? 'info' },
+    trustProxy: options.trustProxy ?? false,
+  });
 
   let services = options.services;
   if (services === undefined) {
@@ -41,6 +51,14 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
       },
     } satisfies FastifyTRPCPluginOptions<AppRouter>['trpcOptions'],
   });
+
+  if (options.webDirectory !== undefined) {
+    // Fails here, at startup, rather than serving nothing.
+    await access(join(options.webDirectory, 'index.html'));
+    // `wildcard: false` makes one route per file, so an unknown address still gets its usual 404, which
+    // under `/api` is the REST one.
+    await app.register(fastifyStatic, { root: options.webDirectory, wildcard: false });
+  }
 
   return app;
 }

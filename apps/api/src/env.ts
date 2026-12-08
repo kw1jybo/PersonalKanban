@@ -13,6 +13,10 @@ const EnvSchema = z.object({
     .string()
     .regex(/^file:./, 'DATABASE_URL must be "file:" followed by a path, such as file:./dev.db')
     .default('file:./dev.db'),
+  // The built web app to serve, such as apps/web/dist. Empty: serve the API only, as in development.
+  WEB_DIR: z.string().default(''),
+  // "true" when a proxy in front sets X-Forwarded-Proto, so that HTTPS is recognised.
+  TRUST_PROXY: z.stringbool().default(false),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -27,4 +31,9 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
  */
 export function databaseFile(databaseUrl: Env['DATABASE_URL']): string {
   return resolve(REPOSITORY_ROOT, databaseUrl.slice(FILE_PREFIX.length));
+}
+
+/** The folder `WEB_DIR` names, from the repository root like the database, or `undefined` if it is empty. */
+export function webDirectory(dir: Env['WEB_DIR']): string | undefined {
+  return dir === '' ? undefined : resolve(REPOSITORY_ROOT, dir);
 }

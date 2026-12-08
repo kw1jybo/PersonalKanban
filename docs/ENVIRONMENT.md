@@ -39,6 +39,7 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | Package | Range | Used by | Purpose |
 | --- | --- | --- | --- |
 | `@fastify/cookie` | ^11.1.5 | apps/api | Reads and sets the session cookie in the API. |
+| `@fastify/static` | ^11.0.0 | apps/api | Serves the built web app from the API in a deployment. |
 | `@fastify/swagger` | ^9.9.6 | apps/api | Builds the OpenAPI description of the REST API from its route schemas. |
 | `@fastify/swagger-ui` | ^6.1.5 | apps/api | Serves the page at /api/docs for reading and trying the REST API. |
 | `@hello-pangea/dnd` | ^18.0.1 | apps/web | Drag and drop for the board: cards drag within and between columns, with keyboard and touch support. |
@@ -53,6 +54,7 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `openapi-types` | ^12.1.3 | apps/api | OpenAPI type definitions that fastify-type-provider-zod requires. |
 | `react` | ^19.3.0 | apps/web | UI library for the web app. |
 | `react-dom` | ^19.3.0 | apps/web | React renderer for the browser. |
+| `tsx` | ^4.23.15 | apps/api | Runs the TypeScript API directly, in a deployment and (with watch mode) in development. |
 | `zod` | ^4.6.5 | apps/api, packages/shared | Runtime schemas; the TypeScript types are inferred from them. |
 
 ### Development dependencies
@@ -70,7 +72,6 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `eslint-plugin-react-hooks` | ^7.1.1 | root | Enforces the rules of hooks in the web app. |
 | `globals` | ^17.13.0 | root | Global-variable sets (node, browser) for ESLint. |
 | `prettier` | ^3.9.9 | root | Code formatter. |
-| `tsx` | ^4.23.15 | apps/api | Runs the TypeScript API directly, with watch mode for development. |
 | `typescript` | ~6.0.3 | root | Compiler used for type checking only (noEmit). Pinned below 6.1 because typescript-eslint does not yet support 7.0. |
 | `typescript-eslint` | ^8.71.1 | root | TypeScript parser and rules for ESLint. |
 | `vite` | ^8.3.3 | apps/web | Dev server and bundler for the web app. |
@@ -83,6 +84,8 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `HOST` | `127.0.0.1` | in use | Interface the API binds to. |
 | `PORT` | `3000` | in use | Port the API listens on. Vite proxies /trpc to it. |
 | `LOG_LEVEL` | `info` | in use | Fastify log level: fatal, error, warn, info, debug, trace or silent. |
+| `WEB_DIR` | `` | in use | The built web app for the API to serve. Empty in development. |
+| `TRUST_PROXY` | `false` | in use | true when a proxy in front sets X-Forwarded-Proto, so HTTPS is recognised. |
 | `DATABASE_URL` | `file:./dev.db` | in use | The SQLite database file, as file: and a path (relative to the repository root). Created on first run. |
 
 ### CI

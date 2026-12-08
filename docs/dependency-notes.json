@@ -16,6 +16,7 @@
     "eslint-config-prettier": "Turns off ESLint rules that conflict with Prettier.",
     "eslint-plugin-react-hooks": "Enforces the rules of hooks in the web app.",
     "@fastify/cookie": "Reads and sets the session cookie in the API.",
+    "@fastify/static": "Serves the built web app from the API in a deployment.",
     "@fastify/swagger": "Builds the OpenAPI description of the REST API from its route schemas.",
     "@fastify/swagger-ui": "Serves the page at /api/docs for reading and trying the REST API.",
     "fastify-type-provider-zod": "Lets REST routes validate, serialize and be typed by zod schemas.",
@@ -26,7 +27,7 @@
     "prettier": "Code formatter.",
     "react": "UI library for the web app.",
     "react-dom": "React renderer for the browser.",
-    "tsx": "Runs the TypeScript API directly, with watch mode for development.",
+    "tsx": "Runs the TypeScript API directly, in a deployment and (with watch mode) in development.",
     "typescript": "Compiler used for type checking only (noEmit). Pinned below 6.1 because typescript-eslint does not yet support 7.0.",
     "typescript-eslint": "TypeScript parser and rules for ESLint.",
     "vite": "Dev server and bundler for the web app.",
@@ -37,6 +38,8 @@
     "HOST": "Interface the API binds to.",
     "PORT": "Port the API listens on. Vite proxies /trpc to it.",
     "LOG_LEVEL": "Fastify log level: fatal, error, warn, info, debug, trace or silent.",
-    "DATABASE_URL": "The SQLite database file, as file: and a path (relative to the repository root). Created on first run."
+    "DATABASE_URL": "The SQLite database file, as file: and a path (relative to the repository root). Created on first run.",
+    "WEB_DIR": "The built web app for the API to serve. Empty in development.",
+    "TRUST_PROXY": "true when a proxy in front sets X-Forwarded-Proto, so HTTPS is recognised."
   }
 }
