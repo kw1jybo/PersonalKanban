@@ -1,0 +1,135 @@
+import {
+  BoardSchema,
+  CreateWorkItemInputSchema,
+  MoveWorkItemInputSchema,
+  UpdateWorkItemInputSchema,
+  WorkItemIdInputSchema,
+  WorkItemSchema,
+} from '@personalkanban/shared';
+import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
+import { z } from 'zod';
+import { requireUser } from './auth-routes';
+import type { ContextServices } from './fastify-context';
+import { ApiErrorSchema } from './rest-errors';
+
+// The id arrives in the address, so each body is the shared input without it.
+const UpdateBodySchema = UpdateWorkItemInputSchema.omit({ id: true });
+const MoveBodySchema = MoveWorkItemInputSchema.omit({ id: true });
+
+// What the description lists for each kind of route, besides success.
+const SIGNED_IN_ERRORS = { 401: ApiErrorSchema };
+const ITEM_ERRORS = { 400: ApiErrorSchema, 401: ApiErrorSchema, 404: ApiErrorSchema };
+const STATE_ERRORS = { ...ITEM_ERRORS, 409: ApiErrorSchema };
+
+/** The board and its items. Every route here needs a signed-in user. */
+export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
+  app,
+  { auth, workItems },
+  done,
+) => {
+  // For every route in this plugin, and before the body is read, so a stranger learns nothing from it.
+  app.addHook('onRequest', async (request, reply) => {
+    await requireUser(auth, request, reply);
+  });
+
+  app.get(
+    '/board',
+    {
+      schema: {
+        summary: 'The items on the board, by column',
+        response: { 200: BoardSchema, ...SIGNED_IN_ERRORS },
+      },
+    },
+    () => workItems.getBoard(),
+  );
+
+  app.get(
+    '/archive',
+    {
+      schema: {
+        summary: 'The archived items, latest first',
+        response: { 200: z.array(WorkItemSchema), ...SIGNED_IN_ERRORS },
+      },
+    },
+    () => workItems.listArchived(),
+  );
+
+  app.post(
+    '/items',
+    {
+      schema: {
+        summary: 'Create an item at the end of a column',
+        body: CreateWorkItemInputSchema,
+        response: { 201: WorkItemSchema, 400: ApiErrorSchema, ...SIGNED_IN_ERRORS },
+      },
+    },
+    async (request, reply) => reply.status(201).send(await workItems.createWorkItem(request.body)),
+  );
+
+  app.patch(
+    '/items/:id',
+    {
+      schema: {
+        summary: "Change an item's title or notes",
+        params: WorkItemIdInputSchema,
+        body: UpdateBodySchema,
+        response: { 200: WorkItemSchema, ...STATE_ERRORS },
+      },
+    },
+    (request) => workItems.updateWorkItem({ ...request.body, id: request.params.id }),
+  );
+
+  app.post(
+    '/items/:id/move',
+    {
+      schema: {
+        summary: 'Move an item to a position in a column',
+        params: WorkItemIdInputSchema,
+        body: MoveBodySchema,
+        response: { 200: WorkItemSchema, ...STATE_ERRORS },
+      },
+    },
+    (request) => workItems.moveWorkItem({ ...request.body, id: request.params.id }),
+  );
+
+  app.post(
+    '/items/:id/archive',
+    {
+      schema: {
+        summary: 'Take an item off the board',
+        params: WorkItemIdInputSchema,
+        response: { 200: WorkItemSchema, ...ITEM_ERRORS },
+      },
+    },
+    (request) => workItems.archiveWorkItem(request.params),
+  );
+
+  app.post(
+    '/items/:id/restore',
+    {
+      schema: {
+        summary: 'Put an archived item back on the board',
+        params: WorkItemIdInputSchema,
+        response: { 200: WorkItemSchema, ...ITEM_ERRORS },
+      },
+    },
+    (request) => workItems.restoreWorkItem(request.params),
+  );
+
+  app.delete(
+    '/items/:id',
+    {
+      schema: {
+        summary: 'Remove an archived item for good',
+        params: WorkItemIdInputSchema,
+        response: { 204: z.undefined(), ...STATE_ERRORS },
+      },
+    },
+    async (request, reply) => {
+      await workItems.deleteWorkItem(request.params);
+      return reply.status(204).send();
+    },
+  );
+
+  done();
+};

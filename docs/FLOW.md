@@ -695,6 +695,34 @@ gives `request.body` its type and writes that route's part of the description.
 
 `toHttpStatus` ends in `assertNever`, like `toTRPCCode`, so a new domain error must be given a status in both.
 
+### The board over REST
+
+| Request                                    | Does                          | Success      |
+| ------------------------------------------ | ----------------------------- | ------------ |
+| `GET /api/board`                           | The items by column           | 200          |
+| `GET /api/archive`                         | The archived items            | 200          |
+| `POST /api/items`                          | Create                        | 201          |
+| `PATCH /api/items/{id}`                    | Change the title or notes     | 200          |
+| `POST /api/items/{id}/move`                | Move to a column and position | 200          |
+| `POST /api/items/{id}/archive`, `/restore` | Take off the board, put back  | 200          |
+| `DELETE /api/items/{id}`                   | Remove an archived item       | 204, no body |
+
+Each handler is one call into `core`, the same call the tRPC procedure makes. The id comes from the address, so
+the body schemas are the shared inputs with `id` left out (`MoveWorkItemInputSchema.omit({ id: true })`).
+
+The sign-in check is one `onRequest` hook in `work-item-routes.ts`. A hook added inside a plugin covers the
+routes of that plugin only, so a route added there is closed without further work, and `auth/login` outside it
+stays open. `rest-signed-out.test.ts` reads the routes from the API's own description and fails until a new one
+is listed with its answer.
+
+From a terminal, `curl` keeps the cookie in a file:
+
+```sh
+curl -c cookies.txt -H 'Content-Type: application/json' \
+     -d '{"username":"you","password":"..."}' http://127.0.0.1:3000/api/auth/login
+curl -b cookies.txt http://127.0.0.1:3000/api/board
+```
+
 ## Running it
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000
