@@ -250,7 +250,29 @@ You sign in with a password, and the board is closed to anyone who has not.
 | 4c    | `auth.login`, `auth.logout` and `auth.me`, with a cookie filling `ctx.user`. Board still open |
 | 4d    | Login screen and sign-out button, then protect every `workItem` procedure                     |
 
-The last milestone is unchanged: a REST layer (milestone 5).
+### Milestone 5: a REST layer
+
+Other programs can use the board over ordinary HTTP. The web app stays on tRPC.
+
+**Decisions:**
+
+| Decision    | Choice                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------- |
+| How         | Fastify routes using the zod schemas (`fastify-type-provider-zod`), a second thin adapter over `core` |
+| What not    | Not generated from the tRPC procedures: that would tie REST to tRPC                                   |
+| Signing in  | The same session cookie as the web app. API keys could come later                                     |
+| Description | OpenAPI 3.1, built from the route schemas, with a page at `/api/docs`. Open without signing in        |
+| Errors      | `{ "message": ... }`, with `issues` when the input was invalid                                        |
+
+**Slices:**
+
+| Slice | Goal                                                                              |
+| ----- | --------------------------------------------------------------------------------- |
+| 5a    | The plumbing, the description page, error replies, and `login`, `logout` and `me` |
+| 5b    | The board and work-item routes, behind one sign-in check                          |
+| 5c    | Items can be addressed as `PK-12` as well as by id                                |
+
+Not part of it: deployment. Nothing yet serves the built web app or sets it up behind HTTPS.
 
 ## Open questions
 

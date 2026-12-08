@@ -3,6 +3,7 @@ import { fastifyTRPCPlugin, type FastifyTRPCPluginOptions } from '@trpc/server/a
 import Fastify, { type FastifyInstance } from 'fastify';
 import { createAppServices } from './composition';
 import { makeCreateContext, type ContextServices } from './fastify-context';
+import { restApi } from './rest-api';
 import { appRouter, type AppRouter } from './router';
 
 export interface ServerOptions {
@@ -25,8 +26,10 @@ export async function buildServer(options: ServerOptions = {}): Promise<FastifyI
 
   app.get('/health', () => ({ status: 'ok' }));
 
-  // Before tRPC, so that its requests arrive with their cookies read.
+  // Before tRPC and REST, so that their requests arrive with their cookies read.
   await app.register(fastifyCookie);
+
+  await app.register(restApi, { prefix: '/api', services });
 
   await app.register(fastifyTRPCPlugin, {
     prefix: '/trpc',

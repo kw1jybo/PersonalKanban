@@ -39,6 +39,8 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | Package | Range | Used by | Purpose |
 | --- | --- | --- | --- |
 | `@fastify/cookie` | ^11.1.5 | apps/api | Reads and sets the session cookie in the API. |
+| `@fastify/swagger` | ^9.9.6 | apps/api | Builds the OpenAPI description of the REST API from its route schemas. |
+| `@fastify/swagger-ui` | ^6.1.5 | apps/api | Serves the page at /api/docs for reading and trying the REST API. |
 | `@hello-pangea/dnd` | ^18.0.1 | apps/web | Drag and drop for the board: cards drag within and between columns, with keyboard and touch support. |
 | `@tanstack/react-query` | ^5.104.1 | apps/web | Server-state cache for the web app; the tRPC client is built on it. |
 | `@trpc/client` | ^11.19.0 | apps/web | Browser-side tRPC client. |
@@ -46,7 +48,9 @@ quietly drift. CI fails if this file is stale or if a dependency or variable has
 | `@trpc/tanstack-react-query` | ^11.19.0 | apps/web | tRPC integration that exposes procedures as TanStack Query options. |
 | `better-sqlite3` | ^13.2.0 | packages/db | SQLite driver for the db package: a synchronous, native binding with prebuilt binaries. |
 | `fastify` | ^5.12.5 | apps/api | HTTP server for the API. |
+| `fastify-type-provider-zod` | ^7.0.0 | apps/api | Lets REST routes validate, serialize and be typed by zod schemas. |
 | `kysely` | ^0.29.9 | packages/db | Type-safe SQL query builder for the db package; the table types come from the shared work-item schema. |
+| `openapi-types` | ^12.1.3 | apps/api | OpenAPI type definitions that fastify-type-provider-zod requires. |
 | `react` | ^19.3.0 | apps/web | UI library for the web app. |
 | `react-dom` | ^19.3.0 | apps/web | React renderer for the browser. |
 | `zod` | ^4.6.5 | apps/api, packages/shared | Runtime schemas; the TypeScript types are inferred from them. |

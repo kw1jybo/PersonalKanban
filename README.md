@@ -8,13 +8,13 @@ the database to the browser, with no hand-written duplicates.
 
 ## Layout
 
-| Path              | Purpose                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------- |
-| `packages/shared` | zod schemas and the types inferred from them. The single source of truth.                   |
-| `packages/core`   | Plain TypeScript service layer and domain errors. No HTTP or tRPC knowledge.                |
-| `packages/db`     | SQLite storage with Kysely, behind the repository interfaces in `core`.                     |
-| `apps/api`        | Fastify server. The tRPC adapter is a thin layer over `core` (REST arrives in milestone 5). |
-| `apps/web`        | React, Vite and TanStack Query. Talks to the API through the inferred `AppRouter` type.     |
+| Path              | Purpose                                                                                        |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| `packages/shared` | zod schemas and the types inferred from them. The single source of truth.                      |
+| `packages/core`   | Plain TypeScript service layer and domain errors. No HTTP or tRPC knowledge.                   |
+| `packages/db`     | SQLite storage with Kysely, behind the repository interfaces in `core`.                        |
+| `apps/api`        | Fastify server. Two thin layers over `core`: tRPC for the web app and REST for other programs. |
+| `apps/web`        | React, Vite and TanStack Query. Talks to the API through the inferred `AppRouter` type.        |
 
 Workspace packages are consumed as TypeScript source (`exports` points at `src/index.ts`), so there is no
 build step between packages.
@@ -32,6 +32,9 @@ pnpm dev            # API on :3000, web on :5173 (Vite proxies /trpc to the API)
 
 The board is stored in `dev.db` at the repository root, created on first run. Set `DATABASE_URL` in `.env` to
 use another file.
+
+Other programs can use the REST API under `/api`. With `pnpm dev` running, http://127.0.0.1:3000/api/docs
+describes it and lets you try it.
 
 Run `pnpm set-password` again to change the username or password. Doing so signs out every browser.
 
