@@ -775,6 +775,9 @@ The `Dockerfile` builds in stages: one builds the web app with all the packages,
 runs with, and the final image takes the results of both. The server runs as an ordinary user, not root, and a
 health check asks `/health` every minute.
 
+`npm run backup` in the container (`pnpm backup` outside it) copies the database with SQLite's backup
+interface, which gives a whole copy while the server is writing. See [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Running it
 
 `pnpm dev` starts both apps. The web app is at http://localhost:5173 and the API at http://127.0.0.1:3000

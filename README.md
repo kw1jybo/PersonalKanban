@@ -3,8 +3,8 @@
 A self-hostable kanban board built as a TypeScript showcase. The goal is one set of types that flows from
 the database to the browser, with no hand-written duplicates.
 
-> Status: **milestone 1 (skeleton)**. A `hello.greet` procedure is callable from the React app through
-> tRPC, with input and output types inferred end to end.
+> A working board with columns, drag and drop, an archive, a sign-in, a REST API, and a Docker setup for running
+> it at home. The plan, milestone by milestone, is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
@@ -19,7 +19,19 @@ the database to the browser, with no hand-written duplicates.
 Workspace packages are consumed as TypeScript source (`exports` points at `src/index.ts`), so there is no
 build step between packages.
 
-## Getting started
+## Running it
+
+With Docker installed, in the project folder:
+
+```sh
+docker compose up --detach --build --wait
+docker compose exec app npm run set-password
+```
+
+Then open http://localhost:8080. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) covers using it from other devices,
+backups and updates.
+
+## Developing
 
 Requires Node 22+ and pnpm 10.
 
@@ -37,6 +49,7 @@ Other programs can use the REST API under `/api`. With `pnpm dev` running, http:
 describes it and lets you try it.
 
 Run `pnpm set-password` again to change the username or password. Doing so signs out every browser.
+`pnpm backup` saves a copy of the database in a `backups` folder beside it.
 
 Checks (the same ones CI runs): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`.
 
