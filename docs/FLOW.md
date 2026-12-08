@@ -436,6 +436,36 @@ tRPC types the arguments of `mutate` as the schema's **input**, where the id is 
 `applyMove` wants the parsed type, with the branded `WorkItemId`. `onMutate` parses the variables with
 `MoveWorkItemInputSchema` first, the same input-versus-output split as `GreetInput` earlier in this file.
 
+## Two writes at once
+
+Every write in the service reads the stored items, decides, then saves. Two requests can be inside it together
+(two browser windows, or two calls that tRPC sends as one batch), and each `await` lets the other one run. So
+both can decide from the same old data:
+
+```
+ without the queue                          with it
+
+ create A  list: To Do is empty             create A  list, number, save      position 0
+ create B  list: To Do is empty             create B  waits for A
+ create A  save at position 0                         list, number, save      position 1
+ create B  save at position 0
+```
+
+`createWorkItemService` has one queue (`packages/core/src/task-queue.ts`), and every write takes its turn in it:
+
+```
+ work-item-router.ts   ctx.workItems.createWorkItem(input)
+ work-item-service.ts  oneAtATime(createWorkItem)    joins the queue
+ task-queue.ts         waits for the write before it, then runs this one
+```
+
+- Nothing outside the service changed. The router calls the same functions and gets the same results.
+- A write that is refused (a 404 or 409) fails only for its own caller. The next one still runs.
+- Reads do not wait. Each is one query, and `saveMany` stores all its items or none, so a read never sees half a
+  move.
+- The queue is in memory, so it protects one API process. A second process on the same database would need the
+  database to do this, with a transaction around the whole operation.
+
 ## Behind the repository: SQLite (`packages/db`)
 
 Every work item request ends here. Switching from the in-memory repository to this one changed only the wiring:

@@ -101,6 +101,26 @@ const raw: WorkItemId = 'abc'; // compile error: a plain string is not a WorkIte
 | `using static` for test helpers                 | The reverse: `import * as th from './test-fixtures'` keeps a `th.` prefix on every helper (allowed for fixtures only).                                           |
 | `await Assert.ThrowsAsync<T>(...)`              | `await expect(promise).rejects.toThrow(/part of the message/)`. Keep the `await`, or the test does not wait for the check.                                       |
 
+## One thread, and still a race
+
+ASP.NET runs requests on many threads. Node runs your code on one, so two pieces of code never run at the same
+instant. They do take turns, though: at every `await` another request can run. "Read, decide, save" with an
+`await` in between can therefore race, as it does in C#.
+
+There is no `lock`. Code between two `await`s cannot be interrupted, so a counter needs no `Interlocked`. To keep
+others out **across** `await`s, this project chains promises (`packages/core/src/task-queue.ts`).
+
+| C#                                         | TypeScript                                                                                          |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `Task<T>`                                  | `Promise<T>`                                                                                        |
+| `SemaphoreSlim(1, 1)` with `WaitAsync`     | `createTaskQueue()`: each task is chained onto the one before. Unlike the semaphore, it keeps order |
+| `Release()` in a `finally`                 | Nothing to release. The next task is chained onto a copy that swallows the error                    |
+| `TaskCompletionSource`                     | `new Promise((resolve) => ...)`, keeping `resolve` to call later (`makeGate` in the queue's tests)  |
+| `Task.FromResult(x)`, `Task.FromException` | `Promise.resolve(x)`, `Promise.reject(error)`                                                       |
+| `Task.WhenAll`                             | `Promise.all`, which rejects at the first failure without waiting for the rest                      |
+| `Task.WhenAll`, then inspecting every task | `Promise.allSettled`: waits for all and reports each as fulfilled or rejected                       |
+| A cold task, started when you choose       | A function that returns the promise, `() => Promise<T>`. A promise itself is already running        |
+
 ## Classes in TypeScript
 
 - Classes support fields, constructors, methods, `extends`, `implements`, `static`, accessors and abstract classes.
