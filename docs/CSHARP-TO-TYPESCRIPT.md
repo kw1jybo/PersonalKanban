@@ -35,6 +35,10 @@ A reference for reading this codebase with C# habits. It maps the pieces this pr
 | `BeginTransaction`, `Commit`, `Rollback`                                      | `db.transaction().execute(async (transaction) => ...)`: commits when the function returns, rolls back if it throws                                                                       |
 | `using` or `Dispose` for a connection                                         | `await db.destroy()`, called by hand                                                                                                                                                     |
 | An abstract test class with an abstract factory method                        | `describeWorkItemRepository(name, makeRepository)`: a function that declares the tests, called once per implementation                                                                   |
+| ASP.NET Identity with cookie authentication                                   | Written here: `createAuthService(deps)` in `core`, with sessions stored through a repository                                                                                             |
+| `IPasswordHasher<T>`                                                          | `interface PasswordHasher { hash; verify }` in `deps.ts`                                                                                                                                 |
+| A response DTO that leaves out `PasswordHash`                                 | `UserSchema.omit({ passwordHash: true })`, and parse with it before replying                                                                                                             |
+| `mock.Verify(..., Times.Once)`                                                | `vi.spyOn(object, 'method')`, then `toHaveBeenCalledExactlyOnceWith(...)`                                                                                                                |
 
 ## Two shifts that explain most of it
 
@@ -120,6 +124,28 @@ others out **across** `await`s, this project chains promises (`packages/core/src
 | `Task.WhenAll`                             | `Promise.all`, which rejects at the first failure without waiting for the rest                      |
 | `Task.WhenAll`, then inspecting every task | `Promise.allSettled`: waits for all and reports each as fulfilled or rejected                       |
 | A cold task, started when you choose       | A function that returns the promise, `() => Promise<T>`. A promise itself is already running        |
+
+## Watching a call: `vi.spyOn`
+
+Some behaviour cannot be seen in the result. An unknown username should still hash the password, but the error is
+the same either way, so the test has to watch `hash` itself. By hand, that is:
+
+```ts
+const calls: string[] = [];
+const realHash = passwordHasher.hash;
+passwordHasher.hash = (password) => {
+  calls.push(password); // write down the call
+  return realHash(password); // then do the real work
+};
+```
+
+`vi.spyOn(passwordHasher, 'hash')` is the short form. It works without an interface or a `virtual` method,
+because a method is just a property holding a function.
+
+- It records only calls made **after** it is set up.
+- The code under test must call through the object (`deps.passwordHasher.hash(...)`). A function saved in a
+  variable earlier is still the original.
+- `.mockImplementation(...)` replaces the behaviour, like Moq's `Setup`.
 
 ## Classes in TypeScript
 

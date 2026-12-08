@@ -1,5 +1,30 @@
 export { assertNever } from './assert-never';
-export { UserIdSchema, type UserId } from './schemas/user';
+export {
+  USERNAME_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  UserIdSchema,
+  UsernameSchema,
+  PasswordHashSchema,
+  UserSchema,
+  PublicUserSchema,
+  LoginInputSchema,
+  SetPasswordInputSchema,
+  type UserId,
+  type PasswordHash,
+  type User,
+  type PublicUser,
+  type LoginInput,
+  type SetPasswordInput,
+} from './schemas/user';
+export {
+  SessionTokenSchema,
+  TokenHashSchema,
+  SessionSchema,
+  type SessionToken,
+  type TokenHash,
+  type Session,
+} from './schemas/session';
 export {
   GreetInputSchema,
   GreetOutputSchema,

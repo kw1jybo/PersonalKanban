@@ -217,7 +217,36 @@ It changes no behaviour.
 | 3b    | `DATABASE_URL`, the composition root and the docs: the API stores items in a file        |
 | 3c    | Serialize writes, so two creates at once cannot get the same position                    |
 
-Later milestones are unchanged: authentication (milestone 4) and a REST layer (milestone 5).
+### Milestone 4: authentication
+
+You sign in with a password, and the board is closed to anyone who has not.
+
+**Decisions:**
+
+| Decision         | Choice                                                                                                             |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Library          | None for the rules: our own passwords and server-side sessions. Better Auth would bring its own types              |
+| Account          | One, with a username and password, set by a command run on the server (4b). No sign-up page                        |
+| Usernames        | Trimmed and lowercased, so `Ada` and `ada` are the same                                                            |
+| Password rules   | 12 to 128 characters when set. Signing in only checks it is not empty or oversized                                 |
+| Hashing          | `scrypt`, built into Node (4b)                                                                                     |
+| Sessions         | A random token the browser keeps; only a hash of it is stored. Lasts 30 days from signing in                       |
+| Password change  | Signs out every session                                                                                            |
+| Guessing         | After 5 failures in a row, attempts are refused for 1 minute. Counted in `core`, one at a time, in memory          |
+| What that allows | Someone who keeps guessing can also delay the owner's sign-in. Acceptable for one user; nothing is locked for good |
+| Wrong sign-in    | The same message for an unknown name and a wrong password                                                          |
+| Work items       | No owner column: one user, one board                                                                               |
+
+**Slices:**
+
+| Slice | Goal                                                                                            |
+| ----- | ----------------------------------------------------------------------------------------------- |
+| 4a    | Sign-in, sign-out and session rules in `core`, with schemas in `shared` and in-memory storage   |
+| 4b    | SQLite tables and repositories, the password hasher and the account command                     |
+| 4c    | `auth.login`, `auth.logout` and `auth.me`, with a cookie filling `ctx.userId`. Board still open |
+| 4d    | Login screen and sign-out button, then protect every `workItem` procedure                       |
+
+The last milestone is unchanged: a REST layer (milestone 5).
 
 ## Open questions
 

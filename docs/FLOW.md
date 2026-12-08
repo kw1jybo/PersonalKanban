@@ -73,7 +73,8 @@ A concrete example of the data at each stage:
 ### Who is "authenticated"?
 
 `apps/api/src/fastify-context.ts` builds the per-request context. It currently always sets `userId` to
-`undefined`, because authentication arrives in a later milestone. So `authenticated` is `false` for now.
+`undefined`. The sign-in rules exist in `core` (see "Signing in"), but no request uses them yet. So
+`authenticated` is `false` for now.
 
 ## Two kinds of safety: compile time and run time
 
@@ -94,7 +95,8 @@ input or output on the server and the web code stops compiling until it is updat
 
 1. `core` throws a `DomainError` subclass (for example `NotFoundError`). It has no idea what HTTP is.
 2. The middleware in `apps/api/src/trpc.ts` catches it and asks `toTRPCCode` in `apps/api/src/errors.ts` for
-   the matching transport code (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, `CONFLICT`).
+   the matching transport code (`NOT_FOUND`, `FORBIDDEN`, `BAD_REQUEST`, `CONFLICT`, `UNAUTHORIZED`,
+   `TOO_MANY_REQUESTS`).
 3. That function ends in `assertNever`. Add a new error class and the code will not compile until you map it.
 4. The browser receives a normal tRPC error, and `useQuery` exposes it as `greeting.error`.
 
@@ -517,6 +519,49 @@ means rebuilding the table), and `migrations.test.ts` fails until there is one.
 `describeWorkItemRepository` takes a function that makes an empty repository, so the in-memory and SQLite
 versions run the same tests. SQLite is the stricter of the two: it refuses a duplicate board number, which the
 `Map` never checked, so the contract tests give their items different numbers.
+
+## Signing in (in `core` only, for now)
+
+Slice 4a added the rules. No request reaches them yet: the procedures and the cookie come in slice 4c.
+
+```
+ createAuthService(deps)
+
+ setPassword(username, password)   hash the password, save the one account, delete every session
+ login(username, password)         paused?  --> TooManyAttemptsError
+                                   wrong?   --> count it, UnauthorizedError
+                                   right    --> make a token; save { hash of token, userId, expiresAt }
+                                                reply { token, expiresAt, user without the hash }
+ authenticate(token)               hash it, find the session, check the date --> user, or undefined
+ logout(token)                     delete the session stored under its hash
+```
+
+### Four values that must not be mixed up
+
+| Value        | Where it lives                               |
+| ------------ | -------------------------------------------- |
+| password     | Sent when signing in; never stored           |
+| PasswordHash | Stored with the account                      |
+| SessionToken | Given to whoever signs in; never stored      |
+| TokenHash    | Stored with the session, and used to find it |
+
+The last three are branded types, so storing one where another belongs does not compile. Because only the hash of
+a token is stored, someone who reads the database cannot sign in with what they find.
+
+### What `core` is handed
+
+`core` has no `crypto`, so `AuthDeps` supplies the password hasher, the token maker and the token hash, along with
+the clock and the two repositories. The tests pass simple fakes. The real ones arrive in slice 4b.
+
+### Guessing
+
+- After 5 failures in a row, every attempt is refused for a minute, without the password being checked.
+- Each failure after that starts another minute. A success sets the count back to zero.
+- One tRPC batch can carry many attempts, so sign-ins take turns in the same kind of queue as the writes. Each
+  failure is counted before the next password is looked at.
+- The count is in memory, so restarting the API clears it. Someone who keeps guessing can delay your own sign-in.
+- An unknown username gets the same error as a wrong password, and still costs a hash, so neither the reply nor
+  its speed tells which names exist.
 
 ## Running it
 

@@ -2,6 +2,8 @@ import {
   ConflictError,
   ForbiddenError,
   NotFoundError,
+  TooManyAttemptsError,
+  UnauthorizedError,
   ValidationError,
 } from '@personalkanban/core';
 import { TRPCError } from '@trpc/server';
@@ -16,6 +18,8 @@ describe('toTRPCCode', () => {
     expect(toTRPCCode(new ForbiddenError())).toBe('FORBIDDEN');
     expect(toTRPCCode(new ValidationError('bad'))).toBe('BAD_REQUEST');
     expect(toTRPCCode(new ConflictError('clash'))).toBe('CONFLICT');
+    expect(toTRPCCode(new UnauthorizedError('who?'))).toBe('UNAUTHORIZED');
+    expect(toTRPCCode(new TooManyAttemptsError())).toBe('TOO_MANY_REQUESTS');
   });
 });
 

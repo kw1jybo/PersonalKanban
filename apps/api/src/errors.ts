@@ -12,6 +12,10 @@ export function toTRPCCode(error: AnyDomainError): TRPC_ERROR_CODE_KEY {
       return 'BAD_REQUEST';
     case 'CONFLICT':
       return 'CONFLICT';
+    case 'UNAUTHORIZED':
+      return 'UNAUTHORIZED';
+    case 'TOO_MANY_ATTEMPTS':
+      return 'TOO_MANY_REQUESTS';
     default:
       return assertNever(error);
   }
