@@ -534,6 +534,7 @@ The rules live in `core`. SQLite and the real hasher store them, and the API rea
  login(username, password)         paused?  --> TooManyAttemptsError
                                    wrong?   --> count it, UnauthorizedError
                                    right    --> make a token; save { hash of token, userId, expiresAt }
+                                                password changed meanwhile? delete it, UnauthorizedError
                                                 reply { token, expiresAt, user without the hash }
  authenticate(token)               hash it, find the session, check the date --> user, or undefined
  logout(token)                     delete the session stored under its hash
@@ -579,6 +580,11 @@ and it must give the same hash every time for its session to be found.
 
 The password is asked for, not typed on the command line, where the shell would keep it in its history. The
 command can run while the API is running: they share the database file.
+
+That makes the command a second process, which the sign-in queue cannot hold back. A password could be changed,
+and every session deleted, while the API is still checking the old one, and the session saved afterwards would
+survive. So `login` reads the account again after saving the session, and takes the session back if the password
+hash is no longer the one it checked.
 
 ### Guessing
 

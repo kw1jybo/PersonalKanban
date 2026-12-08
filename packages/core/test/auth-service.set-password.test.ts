@@ -1,3 +1,4 @@
+import { SessionTokenSchema } from '@personalkanban/shared';
 import { describe, expect, it, vi } from 'vitest';
 import { UnauthorizedError } from '../src/errors';
 import * as th from './test-fixtures';
@@ -75,6 +76,23 @@ describe('AuthService.setPassword', () => {
     ]);
     const user = await service.authenticate(signIn.token);
 
+    expect(user).toBeUndefined();
+  });
+
+  // `pnpm set-password` is a process of its own, so no queue holds it back while the API checks a password.
+  it('refuses a sign-in if another process changes the password while it is being checked', async () => {
+    const { service, users, sessions, passwordHasher } = th.makeTestAuthService();
+    const command = th.makeTestAuthService({ users, sessions });
+    await command.service.setPassword(th.TEST_CREDENTIALS);
+    vi.spyOn(passwordHasher, 'verify').mockImplementation(async (password, hash) => {
+      await command.service.setPassword(NEW_CREDENTIALS);
+      return hash === `hashed:${password}`;
+    });
+
+    const signIn = service.login(th.TEST_CREDENTIALS);
+
+    await expect(signIn).rejects.toThrow(UnauthorizedError);
+    const user = await service.authenticate(SessionTokenSchema.parse('token-1'));
     expect(user).toBeUndefined();
   });
 });

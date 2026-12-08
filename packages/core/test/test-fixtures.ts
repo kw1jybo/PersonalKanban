@@ -114,13 +114,16 @@ export interface TestAuthService {
  * A fresh in-memory auth service with no account yet: `await service.setPassword(TEST_CREDENTIALS)` makes one.
  * The clock starts at `FIXED_CLOCK_DATE`, the user is user-1, tokens count token-1, token-2... and the hash of
  * a token is `hash-of-token-1`.
+ * Give it another one's storage to stand for a second process on the same database.
  */
-export function makeTestAuthService(): TestAuthService {
+export function makeTestAuthService(
+  storage?: Pick<TestAuthService, 'users' | 'sessions'>,
+): TestAuthService {
   let current = FIXED_CLOCK_DATE();
   let userCount = 0;
   let tokenCount = 0;
-  const users = new InMemoryUserRepository();
-  const sessions = new InMemorySessionRepository();
+  const users = storage?.users ?? new InMemoryUserRepository();
+  const sessions = storage?.sessions ?? new InMemorySessionRepository();
   const passwordHasher = makeFakePasswordHasher();
   const service = createAuthService({
     users,
