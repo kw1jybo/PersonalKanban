@@ -1,4 +1,4 @@
-import type { AuthService, WorkItemService } from '@personalkanban/core';
+import type { AuthService, CategoryService, WorkItemService } from '@personalkanban/core';
 import type { PublicUser, SessionToken } from '@personalkanban/shared';
 
 /** The session cookie of one request, without saying how HTTP carries it. */
@@ -16,4 +16,5 @@ export interface Context {
   sessionCookie: SessionCookie;
   auth: AuthService;
   workItems: WorkItemService;
+  categories: CategoryService;
 }

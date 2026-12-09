@@ -48,6 +48,10 @@ describe('REST API - signed out', () => {
       'POST /api/items/{id}/move': 401,
       'POST /api/items/{id}/archive': 401,
       'POST /api/items/{id}/restore': 401,
+      'GET /api/categories': 401,
+      'POST /api/categories': 401,
+      'PATCH /api/categories/{id}': 401,
+      'DELETE /api/categories/{id}': 401,
     });
   });
 

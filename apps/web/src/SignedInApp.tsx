@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { AddItemForm } from './AddItemForm';
 import { ArchivePage } from './ArchivePage';
 import { Board } from './Board';
+import { CategoriesPage } from './CategoriesPage';
 import { useTRPC } from './trpc';
 
-type Tab = 'board' | 'archive';
+type Tab = 'board' | 'archive' | 'categories';
 
 const TABS: readonly { id: Tab; label: string }[] = [
   { id: 'board', label: 'Board' },
   { id: 'archive', label: 'Archive' },
+  { id: 'categories', label: 'Categories' },
 ];
 
 export function SignedInApp({ user }: { user: PublicUser }) {
@@ -54,14 +56,14 @@ export function SignedInApp({ user }: { user: PublicUser }) {
         </button>
       </nav>
       {logout.isError && <p role="alert">Error: {logout.error.message}</p>}
-      {tab === 'board' ? (
+      {tab === 'board' && (
         <>
           <AddItemForm />
           <Board />
         </>
-      ) : (
-        <ArchivePage />
       )}
+      {tab === 'archive' && <ArchivePage />}
+      {tab === 'categories' && <CategoriesPage />}
     </>
   );
 }

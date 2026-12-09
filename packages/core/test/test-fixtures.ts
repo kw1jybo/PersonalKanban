@@ -1,4 +1,6 @@
 import {
+  CategoryIdSchema,
+  CategorySchema,
   PasswordHashSchema,
   SessionTokenSchema,
   TokenHashSchema,
@@ -6,16 +8,21 @@ import {
   WorkItemIdSchema,
   WorkItemNumberSchema,
   type Board,
+  type Category,
   type SetPasswordInput,
   type WorkItem,
   type WorkItemState,
 } from '@personalkanban/shared';
 import { createAuthService, type AuthService } from '../src/auth-service';
+import type { CategoryRepository } from '../src/category-repository';
+import { createCategoryService, type CategoryService } from '../src/category-service';
 import type { Clock, IdGenerator, PasswordHasher } from '../src/deps';
+import { InMemoryCategoryRepository } from '../src/in-memory-category-repository';
 import { InMemorySessionRepository } from '../src/in-memory-session-repository';
 import { InMemoryUserRepository } from '../src/in-memory-user-repository';
 import { InMemoryWorkItemRepository } from '../src/in-memory-work-item-repository';
 import type { SessionRepository } from '../src/session-repository';
+import { createTaskQueue } from '../src/task-queue';
 import type { UserRepository } from '../src/user-repository';
 import type { WorkItemRepository } from '../src/work-item-repository';
 import { createWorkItemService, type WorkItemService } from '../src/work-item-service';
@@ -46,6 +53,10 @@ export function makeWorkItem({ id = 'item-1', ...overrides }: WorkItemOverrides 
   };
 }
 
+export function makeCategory(overrides: Partial<Record<keyof Category, unknown>> = {}): Category {
+  return CategorySchema.parse({ id: 'category-1', name: 'Home', colour: 'blue', ...overrides });
+}
+
 export function makeIdGenerator(): IdGenerator {
   let ct = 0;
   return () => {
@@ -61,6 +72,9 @@ export function makeFixedClock(): Clock {
 export interface TestService {
   repository: WorkItemRepository;
   service: WorkItemService;
+  categories: CategoryRepository;
+  /** On the same queue as `service`, as in the app. Its ids count category-1, category-2... */
+  categoryService: CategoryService;
   /** Moves the service's clock, so a test can tell `createdAt` from a later `updatedAt`. */
   setNow: (date: Date) => void;
 }
@@ -69,14 +83,28 @@ export interface TestService {
 export function makeTestService(): TestService {
   let current = FIXED_CLOCK_DATE();
   const repository = new InMemoryWorkItemRepository();
+  const writes = createTaskQueue();
   const service = createWorkItemService({
     repository,
     now: () => current,
     newId: makeIdGenerator(),
+    writes,
+  });
+  const categories = new InMemoryCategoryRepository();
+  let categoryCount = 0;
+  const categoryService = createCategoryService({
+    categories,
+    newCategoryId: () => {
+      categoryCount += 1;
+      return CategoryIdSchema.parse(`category-${String(categoryCount)}`);
+    },
+    writes,
   });
   return {
     repository,
     service,
+    categories,
+    categoryService,
     setNow: (date) => {
       current = date;
     },

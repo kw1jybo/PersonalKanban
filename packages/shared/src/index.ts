@@ -60,3 +60,20 @@ export {
   type MoveWorkItemInput,
   type Board,
 } from './schemas/work-item';
+export {
+  CATEGORY_NAME_MAX_LENGTH,
+  CategoryIdSchema,
+  CategoryNameSchema,
+  CategoryColourSchema,
+  CategorySchema,
+  CreateCategoryInputSchema,
+  UpdateCategoryInputSchema,
+  CategoryIdInputSchema,
+  type CategoryId,
+  type CategoryName,
+  type CategoryColour,
+  type Category,
+  type CreateCategoryInput,
+  type UpdateCategoryInput,
+  type CategoryIdInput,
+} from './schemas/category';

@@ -13,7 +13,6 @@ import {
 import type { WorkItemDeps } from './deps';
 import { ConflictError, NotFoundError } from './errors';
 import { applyMove, removeFrom } from './reorder';
-import { createTaskQueue } from './task-queue';
 
 /** The items of one column, in board order. */
 function columnOf(items: readonly WorkItem[], state: WorkItemState): WorkItem[] {
@@ -33,15 +32,13 @@ function byLatestArchived(a: WorkItem, b: WorkItem): number {
 }
 
 export function createWorkItemService(deps: WorkItemDeps) {
-  const queue = createTaskQueue();
-
   /**
    * Makes an operation wait for the writes before it. Every write reads, decides, then saves, and another
    * write slipping in between would act on the same old data: two new items would get the same position.
-   * It covers the callers of this one service, not a second process using the same database.
+   * It covers every service given the same queue, not a second process using the same database.
    */
   function oneAtATime<Input, Result>(operation: (input: Input) => Promise<Result>) {
-    return (input: Input) => queue(() => operation(input));
+    return (input: Input) => deps.writes(() => operation(input));
   }
 
   /** The stored item with this id, archived or not. */

@@ -6,12 +6,12 @@ import * as th from './test-fixtures';
 
 // Every procedure of the router, by name, so a new one cannot be left open without failing here.
 const PROCEDURES = Object.keys(appRouter._def.procedures)
-  .filter((path) => path.startsWith('workItem.'))
+  .filter((path) => path.startsWith('workItem.') || path.startsWith('category.'))
   .toSorted();
 
-const QUERIES = ['workItem.archived', 'workItem.board'];
+const QUERIES = ['category.list', 'workItem.archived', 'workItem.board'];
 
-describe('workItem router - signed out', () => {
+describe('board routers - signed out', () => {
   let app: FastifyInstance;
   let setAuthNow: (date: Date) => void;
 
@@ -29,8 +29,12 @@ describe('workItem router - signed out', () => {
       : app.inject({ method: 'POST', url: `/trpc/${path}`, cookies, payload: {} });
   }
 
-  it('covers all eight procedures', () => {
+  it('covers every board procedure', () => {
     expect(PROCEDURES).toEqual([
+      'category.create',
+      'category.delete',
+      'category.list',
+      'category.update',
       'workItem.archive',
       'workItem.archived',
       'workItem.board',

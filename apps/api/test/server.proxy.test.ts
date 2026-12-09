@@ -10,7 +10,7 @@ async function cookieIsSecure(
 ): Promise<boolean> {
   const auth = th.makeTestAuth();
   await auth.setPassword(th.TEST_CREDENTIALS);
-  const services = { auth, workItems: th.makeTestService() };
+  const services = { auth, ...th.makeTestServices() };
   const app = await buildServer({ logLevel: 'silent', services, ...options });
 
   const res = await app.inject({ method: 'POST', url, payload: th.TEST_CREDENTIALS, headers });
