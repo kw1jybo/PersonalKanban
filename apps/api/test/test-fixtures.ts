@@ -1,16 +1,21 @@
 import { randomUUID } from 'node:crypto';
 import {
   createAuthService,
+  createCategoryService,
+  createTaskQueue,
   createWorkItemService,
+  InMemoryCategoryRepository,
   InMemorySessionRepository,
   InMemoryUserRepository,
   InMemoryWorkItemRepository,
   type AuthService,
+  type CategoryService,
   type Clock,
   type WorkItemService,
 } from '@personalkanban/core';
 import {
   BoardSchema,
+  CategoryIdSchema,
   PasswordHashSchema,
   SessionTokenSchema,
   UserIdSchema,
@@ -36,13 +41,25 @@ export const FIXED_CLOCK_DATE_STRING_ARCHIVED = FIXED_CLOCK_DATE_ARCHIVED().toIS
 export const FIXED_CLOCK_DATE_RESTORED = () => new Date('2026-03-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING_RESTORED = FIXED_CLOCK_DATE_RESTORED().toISOString();
 
-/** An empty in-memory service. */
-export function makeTestService(now: Clock = FIXED_CLOCK_DATE): WorkItemService {
-  return createWorkItemService({
-    repository: new InMemoryWorkItemRepository(),
-    now,
-    newId: () => WorkItemIdSchema.parse(randomUUID()),
-  });
+/** Both board services on empty in-memory storage, sharing one write queue as in the app. */
+export function makeTestServices(now: Clock = FIXED_CLOCK_DATE): {
+  workItems: WorkItemService;
+  categories: CategoryService;
+} {
+  const writes = createTaskQueue();
+  return {
+    workItems: createWorkItemService({
+      repository: new InMemoryWorkItemRepository(),
+      now,
+      newId: () => WorkItemIdSchema.parse(randomUUID()),
+      writes,
+    }),
+    categories: createCategoryService({
+      categories: new InMemoryCategoryRepository(),
+      newCategoryId: () => CategoryIdSchema.parse(randomUUID()),
+      writes,
+    }),
+  };
 }
 
 export const TEST_CREDENTIALS = { username: 'ada', password: 'correct horse battery' };
@@ -79,7 +96,7 @@ export function makeContext(): Context {
     user: undefined,
     sessionCookie: { token: undefined, set: () => undefined, clear: () => undefined },
     auth: makeTestAuth(),
-    workItems: makeTestService(),
+    ...makeTestServices(),
   };
 }
 
@@ -88,6 +105,7 @@ export interface TestApp {
   /** The services behind the server, for a test to spy on. */
   auth: AuthService;
   workItems: WorkItemService;
+  categories: CategoryService;
   /** Moves the board's clock, so a test can tell `createdAt` from a later `updatedAt`. */
   setNow: (date: Date) => void;
   /** Moves the clock that sessions expire by. It is separate, so moving the board's signs nobody out. */
@@ -104,13 +122,15 @@ export async function makeTestApp(): Promise<TestApp> {
   const auth = makeTestAuth(() => authNow);
   await auth.setPassword(TEST_CREDENTIALS);
   await auth.login(TEST_CREDENTIALS);
-  const workItems = makeTestService(() => current);
-  const app = await buildServer({ logLevel: 'silent', services: { auth, workItems } });
+  const { workItems, categories } = makeTestServices(() => current);
+  const services = { auth, workItems, categories };
+  const app = await buildServer({ logLevel: 'silent', services });
 
   return {
     app,
     auth,
     workItems,
+    categories,
     setNow: (date) => {
       current = date;
     },

@@ -1,4 +1,4 @@
-import type { Session, User, WorkItem } from '@personalkanban/shared';
+import type { Category, Session, User, WorkItem } from '@personalkanban/shared';
 import SQLite from 'better-sqlite3';
 import { CamelCasePlugin, Kysely, SqliteDialect } from 'kysely';
 
@@ -11,6 +11,7 @@ import { CamelCasePlugin, Kysely, SqliteDialect } from 'kysely';
  */
 export interface Database {
   workItems: WorkItem;
+  categories: Category;
   /** One row, with `id` 1: the last board number handed out. */
   boardCounter: { id: number; lastNumber: number };
   /** At most one row: the account. */

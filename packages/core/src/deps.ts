@@ -1,11 +1,14 @@
 import type {
+  CategoryId,
   PasswordHash,
   SessionToken,
   TokenHash,
   UserId,
   WorkItemId,
 } from '@personalkanban/shared';
+import type { CategoryRepository } from './category-repository';
 import type { SessionRepository } from './session-repository';
+import type { TaskQueue } from './task-queue';
 import type { UserRepository } from './user-repository';
 import type { WorkItemRepository } from './work-item-repository';
 
@@ -16,6 +19,15 @@ export interface WorkItemDeps {
   repository: WorkItemRepository;
   now: Clock;
   newId: IdGenerator;
+  /** One queue for every service that writes to the board, so that their writes take turns. */
+  writes: TaskQueue;
+}
+
+export interface CategoryDeps {
+  categories: CategoryRepository;
+  newCategoryId: () => CategoryId;
+  /** The same queue the work item service has. */
+  writes: TaskQueue;
 }
 
 /** Slow on purpose, and salted: the same password gives a different hash each time. */

@@ -13,6 +13,7 @@ export {
 export { greet } from './hello';
 export {
   type AuthDeps,
+  type CategoryDeps,
   type Clock,
   type IdGenerator,
   type PasswordHasher,
@@ -30,6 +31,10 @@ export {
   type AuthService,
   type SignIn,
 } from './auth-service';
+export { createTaskQueue, type TaskQueue } from './task-queue';
+export { type CategoryRepository } from './category-repository';
+export { InMemoryCategoryRepository } from './in-memory-category-repository';
+export { createCategoryService, type CategoryService } from './category-service';
 export { type WorkItemRepository } from './work-item-repository';
 export { InMemoryWorkItemRepository } from './in-memory-work-item-repository';
 export { applyMove } from './reorder';
