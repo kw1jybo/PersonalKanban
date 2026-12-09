@@ -22,12 +22,21 @@ interface WorkItemCardProps {
   /** Where the card sits in its column, counting from 0. */
   index: number;
   columnSize: number;
+  /** Off while the board is narrowed by a search. */
+  canReorder: boolean;
   onMove: (move: MoveWorkItemInput) => void;
   /** A move is being saved somewhere on the board. */
   isMoving: boolean;
 }
 
-export function WorkItemCard({ item, index, columnSize, onMove, isMoving }: WorkItemCardProps) {
+export function WorkItemCard({
+  item,
+  index,
+  columnSize,
+  canReorder,
+  onMove,
+  isMoving,
+}: WorkItemCardProps) {
   const trpc = useTRPC();
   const refreshWorkItems = useRefreshWorkItems();
   const [isEditing, setIsEditing] = useState(false);
@@ -45,7 +54,11 @@ export function WorkItemCard({ item, index, columnSize, onMove, isMoving }: Work
   return (
     // The board may not change under a drag, so a card cannot be picked up while it is being edited or while
     // a move is being saved.
-    <Draggable draggableId={item.id} index={index} isDragDisabled={isBusy || isEditing}>
+    <Draggable
+      draggableId={item.id}
+      index={index}
+      isDragDisabled={isBusy || isEditing || !canReorder}
+    >
       {(provided) => (
         <li
           ref={provided.innerRef}
@@ -74,14 +87,16 @@ export function WorkItemCard({ item, index, columnSize, onMove, isMoving }: Work
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <small>{name}</small>
-                  {/* Only this handle starts a drag, so the buttons and the select below keep working. */}
-                  <span
-                    {...provided.dragHandleProps}
-                    aria-label={`Drag ${name}`}
-                    style={{ cursor: 'grab' }}
-                  >
-                    ⠿
-                  </span>
+                  {canReorder && (
+                    // Only this handle starts a drag, so the buttons and the select below keep working.
+                    <span
+                      {...provided.dragHandleProps}
+                      aria-label={`Drag ${name}`}
+                      style={{ cursor: 'grab' }}
+                    >
+                      ⠿
+                    </span>
+                  )}
                 </div>
                 <div>{item.title}</div>
                 {item.notes !== '' && (
@@ -107,7 +122,7 @@ export function WorkItemCard({ item, index, columnSize, onMove, isMoving }: Work
                     onClick={() => {
                       move(item.state, index - 1);
                     }}
-                    disabled={isBusy || index === 0}
+                    disabled={isBusy || !canReorder || index === 0}
                     aria-label={`Move ${name} up`}
                   >
                     ↑
@@ -117,7 +132,7 @@ export function WorkItemCard({ item, index, columnSize, onMove, isMoving }: Work
                     onClick={() => {
                       move(item.state, index + 1);
                     }}
-                    disabled={isBusy || index === columnSize - 1}
+                    disabled={isBusy || !canReorder || index === columnSize - 1}
                     aria-label={`Move ${name} down`}
                   >
                     ↓

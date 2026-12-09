@@ -38,4 +38,5 @@ export { createCategoryService, type CategoryService } from './category-service'
 export { type WorkItemRepository } from './work-item-repository';
 export { InMemoryWorkItemRepository } from './in-memory-work-item-repository';
 export { applyMove } from './reorder';
+export { matchesSearch } from './search';
 export { createWorkItemService, type WorkItemService } from './work-item-service';

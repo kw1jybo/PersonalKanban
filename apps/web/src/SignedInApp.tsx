@@ -1,9 +1,8 @@
 import type { PublicUser } from '@personalkanban/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AddItemForm } from './AddItemForm';
 import { ArchivePage } from './ArchivePage';
-import { Board } from './Board';
+import { BoardPage } from './BoardPage';
 import { CategoriesPage } from './CategoriesPage';
 import { useTRPC } from './trpc';
 
@@ -56,12 +55,7 @@ export function SignedInApp({ user }: { user: PublicUser }) {
         </button>
       </nav>
       {logout.isError && <p role="alert">Error: {logout.error.message}</p>}
-      {tab === 'board' && (
-        <>
-          <AddItemForm />
-          <Board />
-        </>
-      )}
+      {tab === 'board' && <BoardPage />}
       {tab === 'archive' && <ArchivePage />}
       {tab === 'categories' && <CategoriesPage />}
     </>

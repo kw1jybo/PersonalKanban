@@ -33,6 +33,7 @@ export {
 } from './schemas/hello';
 export {
   NOTES_MAX_LENGTH,
+  SEARCH_TEXT_MAX_LENGTH,
   TITLE_MAX_LENGTH,
   WorkItemIdSchema,
   WorkItemStateSchema,
@@ -47,6 +48,8 @@ export {
   WorkItemNumberSchema,
   WorkItemReferenceSchema,
   formatItemNumber,
+  WorkItemSearchSchema,
+  type WorkItemSearch,
   type WorkItemReference,
   type WorkItem,
   type WorkItemId,

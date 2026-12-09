@@ -9,11 +9,14 @@ import {
   type WorkItemId,
   type WorkItemIdInput,
   type WorkItemReference,
+  type WorkItemSearch,
   type WorkItemState,
+  WorkItemStateSchema,
 } from '@personalkanban/shared';
 import type { WorkItemDeps } from './deps';
 import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { applyMove, removeFrom } from './reorder';
+import { matchesSearch } from './search';
 
 /** The items of one column, in board order. */
 function columnOf(items: readonly WorkItem[], state: WorkItemState): WorkItem[] {
@@ -101,6 +104,14 @@ export function createWorkItemService(deps: WorkItemDeps) {
   async function listArchived(): Promise<WorkItem[]> {
     const items = await deps.repository.list({ archived: true });
     return items.toSorted(byLatestArchived);
+  }
+
+  /** The matching items: those on the board, column by column, then any archived ones, latest first. */
+  async function searchWorkItems(search: WorkItemSearch): Promise<WorkItem[]> {
+    const board = await getBoard();
+    const onBoard = WorkItemStateSchema.options.flatMap((state) => board[state]);
+    const archived = search.includeArchived ? await listArchived() : [];
+    return [...onBoard, ...archived].filter((item) => matchesSearch(item, search));
   }
 
   async function createWorkItem(input: CreateWorkItemInput): Promise<WorkItem> {
@@ -244,6 +255,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
     resolveId,
     getBoard,
     listArchived,
+    searchWorkItems,
     createWorkItem: oneAtATime(createWorkItem),
     updateWorkItem: oneAtATime(updateWorkItem),
     moveWorkItem: oneAtATime(moveWorkItem),
