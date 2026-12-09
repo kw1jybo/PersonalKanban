@@ -453,7 +453,8 @@ both can decide from the same old data:
  create B  save at position 0
 ```
 
-`createWorkItemService` has one queue (`packages/core/src/task-queue.ts`), and every write takes its turn in it:
+There is one queue (`packages/core/src/task-queue.ts`), shared by the work item and category services, and every
+write takes its turn in it:
 
 ```
  work-item-router.ts   ctx.workItems.createWorkItem(input)
@@ -480,7 +481,7 @@ At startup:
                                buildServer({ databaseFile })
  apps/api/src/server.ts        createAppServices(file)            once, before listening
                                app.addHook('onClose', close)      closes the database with the app
- apps/api/src/composition.ts   open, migrate, build the repositories and the two services
+ apps/api/src/composition.ts   open, migrate, build the repositories and the services
 ```
 
 A relative path is taken from the repository root, because `pnpm dev` runs the API from inside `apps/api`.
@@ -665,7 +666,7 @@ Hiding the board is only a convenience. The protection is the 401: the API refus
 ## The REST way in
 
 `/trpc` is for the web app, which shares its types. `/api` is for everything else: scripts, other languages,
-`curl`. Both end in the same two services, so the sign-in pause and the write queue cover both together.
+`curl`. Both end in the same services, so the sign-in pause and the write queue cover both together.
 
 ```
  POST /api/auth/login   { "username": ..., "password": ... }
@@ -701,8 +702,9 @@ gives `request.body` its type and writes that route's part of the description.
 | ------------------------------------------ | ----------------------------- | ------------ |
 | `GET /api/board`                           | The items by column           | 200          |
 | `GET /api/archive`                         | The archived items            | 200          |
+| `GET /api/items`                           | Search                        | 200          |
 | `POST /api/items`                          | Create                        | 201          |
-| `PATCH /api/items/{id}`                    | Change the title or notes     | 200          |
+| `PATCH /api/items/{id}`                    | Change title, notes, category | 200          |
 | `POST /api/items/{id}/move`                | Move to a column and position | 200          |
 | `POST /api/items/{id}/archive`, `/restore` | Take off the board, put back  | 200          |
 | `DELETE /api/items/{id}`                   | Remove an archived item       | 204, no body |
@@ -740,6 +742,42 @@ The schema does the parsing, so the handler receives one of two shapes and `'id'
 which. Looking up and then acting are two steps, which is safe here because a board number never changes and is
 never reused. The new `getByNumber` is part of the repository interface, so the same contract tests run against
 the in-memory and SQLite versions.
+
+## Categories
+
+A category is a name and one of eight colours (`shared/src/schemas/category.ts`). The colour is only a word there;
+`web/src/category-styles.ts` gives each one its look, as a `Record` over every colour. An item holds a
+`categoryId` or `null`, so renaming a category changes every card at once.
+
+```
+ Categories tab    trpc.category.delete({ id })
+ category-router   ctx.categories.deleteCategory(input)
+ category-service  waits its turn in the shared queue
+                   takes the category off every item that has it, archived ones too
+                   then deletes it
+ CategoryRow.tsx   refetches the categories and the work items
+```
+
+Sharing the queue matters here. Creating an item checks that its category exists and then saves, and a delete
+landing between those two steps would leave an item pointing at nothing.
+
+In an update, `categoryId` has three meanings: an id sets it, `null` takes it away, and leaving it out keeps it.
+That is why the service tests for `undefined` instead of using `??`, which treats `null` and `undefined` alike.
+
+## Searching
+
+```
+ in the browser   SearchBar --> BoardPage state --> filterBoard(board) --> matchesSearch (core)
+ over REST        GET /api/items?text=paint&includeArchived=true
+                  work-item-routes.ts  query checked against WorkItemSearchSchema
+                  work-item-service.ts searchWorkItems --> matchesSearch (core)
+```
+
+The web app sends nothing as you type: it already holds the whole board, and the archive once "include archive"
+asks for it. Both ways use the same function, so they cannot disagree.
+
+While the board is narrowed it cannot be reordered, because "second in the column" would count cards you cannot
+see. Moving a card to another column still works: it goes to the end.
 
 ## One server in a deployment
 

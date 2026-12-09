@@ -3,8 +3,8 @@
 A self-hostable kanban board built as a TypeScript showcase. The goal is one set of types that flows from
 the database to the browser, with no hand-written duplicates.
 
-> A working board with columns, drag and drop, an archive, a sign-in, a REST API, and a Docker setup for running
-> it at home. The plan, milestone by milestone, is in [docs/PLAN.md](docs/PLAN.md).
+> A working board with columns, drag and drop, coloured categories, search, an archive, a sign-in, a REST API, and
+> a Docker setup for running it at home. The plan, milestone by milestone, is in [docs/PLAN.md](docs/PLAN.md).
 
 ## Layout
 
