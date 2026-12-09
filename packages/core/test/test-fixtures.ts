@@ -45,6 +45,7 @@ export function makeWorkItem({ id = 'item-1', ...overrides }: WorkItemOverrides 
     title: 'A title',
     notes: '',
     state: 'backlog',
+    categoryId: null,
     position: 0,
     createdAt: FIXED_CLOCK_DATE_STRING,
     updatedAt: FIXED_CLOCK_DATE_STRING,
@@ -84,16 +85,18 @@ export function makeTestService(): TestService {
   let current = FIXED_CLOCK_DATE();
   const repository = new InMemoryWorkItemRepository();
   const writes = createTaskQueue();
+  const categories = new InMemoryCategoryRepository();
   const service = createWorkItemService({
     repository,
+    categories,
     now: () => current,
     newId: makeIdGenerator(),
     writes,
   });
-  const categories = new InMemoryCategoryRepository();
   let categoryCount = 0;
   const categoryService = createCategoryService({
     categories,
+    workItems: repository,
     newCategoryId: () => {
       categoryCount += 1;
       return CategoryIdSchema.parse(`category-${String(categoryCount)}`);
@@ -200,7 +203,12 @@ export async function fillBoardWithItems(service: WorkItemService): Promise<void
   // skip blocked state for a 0 item column.
   for (const state of ['backlog', 'todo', 'in_progress', 'done'] as const) {
     for (let i = 0; i < 3; i++, j++) {
-      await service.createWorkItem({ title: `Item ${state} ${String(j)}`, notes: '', state });
+      await service.createWorkItem({
+        categoryId: null,
+        title: `Item ${state} ${String(j)}`,
+        notes: '',
+        state,
+      });
     }
   }
 }

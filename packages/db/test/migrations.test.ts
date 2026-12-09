@@ -44,6 +44,7 @@ describe('migrateToLatest', () => {
           'created_at',
           'updated_at',
           'archived_at',
+          'category_id',
         ],
       },
     ]);

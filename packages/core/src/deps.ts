@@ -17,6 +17,8 @@ export type IdGenerator = () => WorkItemId;
 
 export interface WorkItemDeps {
   repository: WorkItemRepository;
+  /** Read only: to check that an item's category exists. */
+  categories: Pick<CategoryRepository, 'get'>;
   now: Clock;
   newId: IdGenerator;
   /** One queue for every service that writes to the board, so that their writes take turns. */
@@ -25,6 +27,8 @@ export interface WorkItemDeps {
 
 export interface CategoryDeps {
   categories: CategoryRepository;
+  /** To take a deleted category off its items. */
+  workItems: Pick<WorkItemRepository, 'list' | 'saveMany'>;
   newCategoryId: () => CategoryId;
   /** The same queue the work item service has. */
   writes: TaskQueue;

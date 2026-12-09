@@ -28,6 +28,7 @@ const validWorkItemBase = {
   title: 'Test Title',
   notes: 'Test Notes',
   state: 'backlog',
+  categoryId: null,
   position: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -208,6 +209,7 @@ describe('WorkItemSchema', () => {
   it.each([
     ['a nominal item', {}],
     ['archivedAt set', { archivedAt: '2026-02-01T00:00:00.000Z' }],
+    ['a category', { categoryId: 'category-1' }],
     ['drops keys that are not in the schema', { admin: true }, {}],
   ])('accepts %s', (_name, override, overrideExpected = override) => {
     expectAcceptedAs(
@@ -228,6 +230,8 @@ describe('WorkItemSchema', () => {
     ['notes too long', { notes: 'a'.repeat(NOTES_MAX_LENGTH + 1) }, 'notes'],
     // state
     ['unknown state', { state: 'unknown' }, 'state'],
+    // categoryId
+    ['an empty category id', { categoryId: '' }, 'categoryId'],
     // position
     ['position too low', { position: -1 }, 'position'],
     ['position not an integer', { position: 1.5 }, 'position'],
@@ -253,6 +257,7 @@ describe('WorkItemSchema', () => {
     ['title'],
     ['notes'],
     ['state'],
+    ['categoryId'],
     ['position'],
     ['createdAt'],
     ['updatedAt'],
@@ -269,10 +274,13 @@ describe('CreateWorkItemInputSchema', () => {
     title: 'Test Title',
     notes: 'Test Notes',
     state: 'backlog',
+    categoryId: null,
   };
 
   it.each([
     ['nominal', {}, {}],
+    ['a category', { categoryId: 'category-1' }],
+    ['no category', { categoryId: undefined }, { categoryId: null }],
     ['notes at the maximum length', { notes: 'a'.repeat(NOTES_MAX_LENGTH) }],
     ['notes with leading and trailing whitespace', { notes: '  Test Notes  ' }],
     ['no notes', { notes: undefined }, { notes: '' }],
@@ -291,7 +299,7 @@ describe('CreateWorkItemInputSchema', () => {
     expectAcceptedAs(
       CreateWorkItemInputSchema,
       { title: 'x' },
-      { title: 'x', notes: '', state: 'backlog' },
+      { title: 'x', notes: '', state: 'backlog', categoryId: null },
     );
   });
 
@@ -327,6 +335,8 @@ describe('UpdateWorkItemInputSchema', () => {
     ['notes at the maximum length', { notes: 'a'.repeat(NOTES_MAX_LENGTH) }],
     ['notes with leading and trailing whitespace', { notes: '  Test Notes  ' }],
     ['notes undefined', { notes: undefined }],
+    ['a category', { categoryId: 'category-1' }],
+    ['the category taken away', { categoryId: null }],
     ['drops keys that are not in the schema', { admin: true }, {}],
     ['drops boardNumber that is not in the schema', { boardNumber: 1 }, {}],
   ])('accepts %s', (_name, override, overrideExpected = override) => {

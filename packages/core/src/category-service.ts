@@ -69,9 +69,24 @@ export function createCategoryService(deps: CategoryDeps) {
     return updated;
   }
 
+  /** Its items stay, without a category. */
+  async function takeOffItems(id: CategoryId): Promise<void> {
+    const items = [
+      ...(await deps.workItems.list({ archived: false })),
+      ...(await deps.workItems.list({ archived: true })),
+    ];
+    // `updatedAt` stays: nobody edited these items.
+    const changed = items
+      .filter((item) => item.categoryId === id)
+      .map((item) => ({ ...item, categoryId: null }));
+    await deps.workItems.saveMany(changed);
+  }
+
   /** Removes a category, and returns it as it was. */
   async function deleteCategory(input: CategoryIdInput): Promise<Category> {
     const existing = await findExisting(input.id);
+    // The items first: if anything stops here, no item points at a category that is gone.
+    await takeOffItems(existing.id);
     await deps.categories.delete(existing.id);
     return existing;
   }

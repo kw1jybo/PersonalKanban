@@ -35,16 +35,20 @@ export async function createAppServices(databaseFile: string): Promise<AppServic
 
   const now = () => new Date();
   const writes = createTaskQueue();
+  const workItemRepository = new SqliteWorkItemRepository(db);
+  const categoryRepository = new SqliteCategoryRepository(db);
 
   return {
     workItems: createWorkItemService({
-      repository: new SqliteWorkItemRepository(db),
+      repository: workItemRepository,
+      categories: categoryRepository,
       now,
       newId: () => WorkItemIdSchema.parse(randomUUID()),
       writes,
     }),
     categories: createCategoryService({
-      categories: new SqliteCategoryRepository(db),
+      categories: categoryRepository,
+      workItems: workItemRepository,
       newCategoryId: () => CategoryIdSchema.parse(randomUUID()),
       writes,
     }),

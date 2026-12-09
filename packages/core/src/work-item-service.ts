@@ -1,6 +1,7 @@
 import {
   formatItemNumber,
   type Board,
+  type CategoryId,
   type CreateWorkItemInput,
   type MoveWorkItemInput,
   type UpdateWorkItemInput,
@@ -11,7 +12,7 @@ import {
   type WorkItemState,
 } from '@personalkanban/shared';
 import type { WorkItemDeps } from './deps';
-import { ConflictError, NotFoundError } from './errors';
+import { ConflictError, NotFoundError, ValidationError } from './errors';
 import { applyMove, removeFrom } from './reorder';
 
 /** The items of one column, in board order. */
@@ -39,6 +40,16 @@ export function createWorkItemService(deps: WorkItemDeps) {
    */
   function oneAtATime<Input, Result>(operation: (input: Input) => Promise<Result>) {
     return (input: Input) => deps.writes(() => operation(input));
+  }
+
+  /**
+   * A bad request and not "not found", so that a caller changing an item cannot take it to mean that the
+   * item is missing.
+   */
+  async function refuseUnknownCategory(id: CategoryId | null): Promise<void> {
+    if (id !== null && (await deps.categories.get(id)) === undefined) {
+      throw new ValidationError(`Category ${id} does not exist`);
+    }
   }
 
   /** The stored item with this id, archived or not. */
@@ -93,6 +104,8 @@ export function createWorkItemService(deps: WorkItemDeps) {
   }
 
   async function createWorkItem(input: CreateWorkItemInput): Promise<WorkItem> {
+    // Before a board number is used up.
+    await refuseUnknownCategory(input.categoryId);
     const active = await deps.repository.list({ archived: false });
     const position = endOf(columnOf(active, input.state));
     const now = deps.now().toISOString();
@@ -103,6 +116,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
       title: input.title,
       notes: input.notes,
       state: input.state,
+      categoryId: input.categoryId,
       position,
       createdAt: now,
       updatedAt: now,
@@ -119,12 +133,24 @@ export function createWorkItemService(deps: WorkItemDeps) {
     // `??` (not `||`) so that notes sent as '' clear the notes instead of being ignored.
     const title = input.title ?? existing.title;
     const notes = input.notes ?? existing.notes;
+    // Not `??` here: `null` takes the category away, and only "not sent" keeps it.
+    const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
     // Nothing sent, or nothing different: no write, so `updatedAt` only moves on a real edit.
-    if (title === existing.title && notes === existing.notes) {
+    const sameCategory = categoryId === existing.categoryId;
+    if (title === existing.title && notes === existing.notes && sameCategory) {
       return existing;
     }
+    if (!sameCategory) {
+      await refuseUnknownCategory(categoryId);
+    }
 
-    const updated: WorkItem = { ...existing, title, notes, updatedAt: deps.now().toISOString() };
+    const updated: WorkItem = {
+      ...existing,
+      title,
+      notes,
+      categoryId,
+      updatedAt: deps.now().toISOString(),
+    };
 
     await deps.repository.save(updated);
     return updated;

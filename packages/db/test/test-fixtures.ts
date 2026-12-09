@@ -8,6 +8,7 @@ export function makeWorkItem(overrides: Partial<Record<keyof WorkItem, unknown>>
     title: 'Write docs',
     notes: '',
     state: 'todo',
+    categoryId: null,
     position: 0,
     createdAt: '2026-01-01T00:00:00.000Z',
     updatedAt: '2026-01-01T00:00:00.000Z',

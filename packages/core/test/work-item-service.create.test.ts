@@ -15,9 +15,24 @@ describe('WorkItemService', () => {
   it.each(WorkItemStateSchema.options)(
     'work items created are incremented in position for state %s',
     async (state) => {
-      const wi1 = await service.createWorkItem({ title: 'Item 1', notes: '', state: state });
-      const wi2 = await service.createWorkItem({ title: 'Item 2', notes: '', state: state });
-      const wi3 = await service.createWorkItem({ title: 'Item 3', notes: '', state: state });
+      const wi1 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 1',
+        notes: '',
+        state: state,
+      });
+      const wi2 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 2',
+        notes: '',
+        state: state,
+      });
+      const wi3 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 3',
+        notes: '',
+        state: state,
+      });
       expect(wi1.position).toBe(0);
       expect(wi2.position).toBe(1);
       expect(wi3.position).toBe(2);
@@ -25,15 +40,36 @@ describe('WorkItemService', () => {
   );
 
   it('work items created in columns start at position 0', async () => {
-    const wi1 = await service.createWorkItem({ title: 'Item 1', notes: '', state: 'todo' });
+    const wi1 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
     const wi2 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 2',
       notes: '',
       state: 'in_progress',
     });
-    const wi3 = await service.createWorkItem({ title: 'Item 3', notes: '', state: 'done' });
-    const wi4 = await service.createWorkItem({ title: 'Item 4', notes: '', state: 'blocked' });
-    const wi5 = await service.createWorkItem({ title: 'Item 5', notes: '', state: 'backlog' });
+    const wi3 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 3',
+      notes: '',
+      state: 'done',
+    });
+    const wi4 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 4',
+      notes: '',
+      state: 'blocked',
+    });
+    const wi5 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 5',
+      notes: '',
+      state: 'backlog',
+    });
     expect(wi1.position).toBe(0);
     expect(wi2.position).toBe(0);
     expect(wi3.position).toBe(0);
@@ -44,12 +80,32 @@ describe('WorkItemService', () => {
   it.each(WorkItemStateSchema.options)(
     'work items created are incremented in position for state %s, even if one is archived',
     async (state) => {
-      const wi1 = await service.createWorkItem({ title: 'Item 1', notes: '', state: state });
-      const wi2 = await service.createWorkItem({ title: 'Item 2', notes: '', state: state });
-      const wi3 = await service.createWorkItem({ title: 'Item 3', notes: '', state: state });
+      const wi1 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 1',
+        notes: '',
+        state: state,
+      });
+      const wi2 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 2',
+        notes: '',
+        state: state,
+      });
+      const wi3 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 3',
+        notes: '',
+        state: state,
+      });
       // TODO(2e): archive through the service once it exists, instead of saving directly.
       await repository.save({ ...wi2, archivedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED });
-      const wi4 = await service.createWorkItem({ title: 'Item 4', notes: '', state: state });
+      const wi4 = await service.createWorkItem({
+        categoryId: null,
+        title: 'Item 4',
+        notes: '',
+        state: state,
+      });
       expect(wi1.position).toBe(0);
       expect(wi2.position).toBe(1);
       expect(wi3.position).toBe(2);
@@ -59,6 +115,7 @@ describe('WorkItemService', () => {
 
   it('copies the input, starts unarchived and uses the clock for both timestamps', async () => {
     const wi1 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -73,11 +130,13 @@ describe('WorkItemService', () => {
 
   it('two items with the same title get different ids and numbers', async () => {
     const wi1 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
     });
     const wi2 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -89,26 +148,57 @@ describe('WorkItemService', () => {
   });
 
   it('numbers items 1, 2, 3 across the whole board, not per column', async () => {
-    const wi1 = await service.createWorkItem({ title: 'Item 1', notes: '', state: 'todo' });
-    const wi2 = await service.createWorkItem({ title: 'Item 2', notes: '', state: 'done' });
-    const wi3 = await service.createWorkItem({ title: 'Item 3', notes: '', state: 'todo' });
+    const wi1 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
+    const wi2 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 2',
+      notes: '',
+      state: 'done',
+    });
+    const wi3 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 3',
+      notes: '',
+      state: 'todo',
+    });
     expect(wi1.boardNumber).toBe(1);
     expect(wi2.boardNumber).toBe(2);
     expect(wi3.boardNumber).toBe(3);
   });
 
   it('does not reuse the number of an archived item', async () => {
-    const wi1 = await service.createWorkItem({ title: 'Item 1', notes: '', state: 'todo' });
-    const wi2 = await service.createWorkItem({ title: 'Item 2', notes: '', state: 'todo' });
+    const wi1 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
+    const wi2 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 2',
+      notes: '',
+      state: 'todo',
+    });
     // TODO(2e): archive through the service once it exists, instead of saving directly.
     await repository.save({ ...wi1, archivedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED });
-    const wi3 = await service.createWorkItem({ title: 'Item 3', notes: '', state: 'todo' });
+    const wi3 = await service.createWorkItem({
+      categoryId: null,
+      title: 'Item 3',
+      notes: '',
+      state: 'todo',
+    });
     expect(wi2.boardNumber).toBe(2);
     expect(wi3.boardNumber).toBe(3);
   });
 
   it('returns an item that passes WorkItemSchema', async () => {
     const wi1 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -118,6 +208,7 @@ describe('WorkItemService', () => {
 
   it('saves the item so getBoard returns it', async () => {
     const wi1 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',

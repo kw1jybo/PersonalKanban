@@ -48,6 +48,7 @@ describe('REST work items', () => {
         title: 'Write the docs',
         notes: '',
         state: 'backlog',
+        categoryId: null,
         position: 0,
         createdAt: th.FIXED_CLOCK_DATE_STRING,
         updatedAt: th.FIXED_CLOCK_DATE_STRING,

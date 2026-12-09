@@ -5,10 +5,12 @@ import { CategoryBadge } from './CategoryBadge';
 import { CategoryForm } from './CategoryForm';
 import { useTRPC } from './trpc';
 import { useRefreshCategories } from './use-refresh-categories';
+import { useRefreshWorkItems } from './use-refresh-work-items';
 
 export function CategoryRow({ category }: { category: Category }) {
   const trpc = useTRPC();
   const refreshCategories = useRefreshCategories();
+  const refreshWorkItems = useRefreshWorkItems();
   const [mode, setMode] = useState<'show' | 'edit' | 'confirm-delete'>('show');
   const updateCategory = useMutation(
     trpc.category.update.mutationOptions({
@@ -19,7 +21,10 @@ export function CategoryRow({ category }: { category: Category }) {
     }),
   );
   const deleteCategory = useMutation(
-    trpc.category.delete.mutationOptions({ onSuccess: refreshCategories }),
+    trpc.category.delete.mutationOptions({
+      // Its items have changed too.
+      onSuccess: () => Promise.all([refreshCategories(), refreshWorkItems()]),
+    }),
   );
 
   return (
@@ -45,7 +50,7 @@ export function CategoryRow({ category }: { category: Category }) {
           </span>
           {mode === 'confirm-delete' ? (
             <>
-              <span>Delete this category?</span>
+              <span>Delete this category? Its items stay, without one.</span>
               <button
                 type="button"
                 // The safe choice gets the focus that the Delete button had.

@@ -1,6 +1,7 @@
 import { WorkItemStateSchema } from '@personalkanban/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
+import { CategorySelect } from './CategorySelect';
 import { COLUMN_LABELS } from './column-labels';
 import { parseAddItemForm } from './parse-add-item-form';
 import { useTRPC } from './trpc';
@@ -11,6 +12,7 @@ export function AddItemForm() {
   const refreshWorkItems = useRefreshWorkItems();
   const [title, setTitle] = useState('');
   const [state, setState] = useState('backlog');
+  const [categoryId, setCategoryId] = useState('');
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const createItem = useMutation(
@@ -25,7 +27,7 @@ export function AddItemForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = parseAddItemForm({ title, state });
+    const result = parseAddItemForm({ title, state, categoryId });
     if (!result.success) {
       setFormError(result.message);
       return;
@@ -60,6 +62,7 @@ export function AddItemForm() {
           </option>
         ))}
       </select>
+      <CategorySelect value={categoryId} onChange={setCategoryId} label="Category" />
       <button type="submit" disabled={createItem.isPending}>
         Add
       </button>
