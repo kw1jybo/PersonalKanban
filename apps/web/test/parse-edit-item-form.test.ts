@@ -1,4 +1,4 @@
-import { NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from '@personalkanban/shared';
+import { CategoryIdSchema, NOTES_MAX_LENGTH, TITLE_MAX_LENGTH } from '@personalkanban/shared';
 import { describe, expect, it } from 'vitest';
 import {
   parseEditItemForm,
@@ -19,43 +19,52 @@ describe('parseEditItemForm', () => {
   const acceptedCases: AcceptedCase[] = [
     {
       name: 'a title and notes',
-      values: { title: 'Valid Title', notes: 'Valid notes' },
-      changes: { title: 'Valid Title', notes: 'Valid notes' },
+      values: { title: 'Valid Title', notes: 'Valid notes', categoryId: '' },
+      changes: { title: 'Valid Title', notes: 'Valid notes', categoryId: null },
     },
     {
       name: 'a title with spaces around it',
-      values: { title: '    Valid Title     ', notes: '' },
-      changes: { title: 'Valid Title', notes: '' },
+      values: { title: '    Valid Title     ', notes: '', categoryId: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null },
     },
     {
       name: 'a title with tabs and newlines',
-      values: { title: '  \r\n  Valid Title    \t ', notes: '' },
-      changes: { title: 'Valid Title', notes: '' },
+      values: { title: '  \r\n  Valid Title    \t ', notes: '', categoryId: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null },
     },
     {
       name: 'empty notes',
-      values: { title: 'Valid Title', notes: '' },
-      changes: { title: 'Valid Title', notes: '' },
+      values: { title: 'Valid Title', notes: '', categoryId: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null },
     },
     {
       name: 'notes, kept exactly as typed',
-      values: { title: 'Valid Title', notes: '  indented\n\nand spaced  ' },
-      changes: { title: 'Valid Title', notes: '  indented\n\nand spaced  ' },
+      values: { title: 'Valid Title', notes: '  indented\n\nand spaced  ', categoryId: '' },
+      changes: { title: 'Valid Title', notes: '  indented\n\nand spaced  ', categoryId: null },
     },
     {
       name: 'a title at max length',
-      values: { title: longestTitle, notes: '' },
-      changes: { title: longestTitle, notes: '' },
+      values: { title: longestTitle, notes: '', categoryId: '' },
+      changes: { title: longestTitle, notes: '', categoryId: null },
     },
     {
       name: 'a padded title at max length',
-      values: { title: `  ${longestTitle}  `, notes: '' },
-      changes: { title: longestTitle, notes: '' },
+      values: { title: `  ${longestTitle}  `, notes: '', categoryId: '' },
+      changes: { title: longestTitle, notes: '', categoryId: null },
     },
     {
       name: 'notes at max length',
-      values: { title: 'Valid Title', notes: longestNotes },
-      changes: { title: 'Valid Title', notes: longestNotes },
+      values: { title: 'Valid Title', notes: longestNotes, categoryId: '' },
+      changes: { title: 'Valid Title', notes: longestNotes, categoryId: null },
+    },
+    {
+      name: 'a chosen category',
+      values: { title: 'Valid Title', notes: '', categoryId: 'category-1' },
+      changes: {
+        title: 'Valid Title',
+        notes: '',
+        categoryId: CategoryIdSchema.parse('category-1'),
+      },
     },
   ];
 
@@ -79,32 +88,32 @@ describe('parseEditItemForm', () => {
   const rejectedCases: RejectedCase[] = [
     {
       name: 'an empty title',
-      values: { title: '', notes: '' },
+      values: { title: '', notes: '', categoryId: '' },
       message: titleRequired,
     },
     {
       name: 'a whitespace-only title',
-      values: { title: ' \t\r\n ', notes: '' },
+      values: { title: ' \t\r\n ', notes: '', categoryId: '' },
       message: titleRequired,
     },
     {
       name: 'a title over max length',
-      values: { title: `${longestTitle}a`, notes: '' },
+      values: { title: `${longestTitle}a`, notes: '', categoryId: '' },
       message: titleTooLong,
     },
     {
       name: 'notes over max length',
-      values: { title: 'Valid Title', notes: `${longestNotes}a` },
+      values: { title: 'Valid Title', notes: `${longestNotes}a`, categoryId: '' },
       message: notesTooLong,
     },
     {
       name: 'a blank title before long notes',
-      values: { title: '', notes: `${longestNotes}a` },
+      values: { title: '', notes: `${longestNotes}a`, categoryId: '' },
       message: titleRequired,
     },
     {
       name: 'a long title before long notes',
-      values: { title: `${longestTitle}a`, notes: `${longestNotes}a` },
+      values: { title: `${longestTitle}a`, notes: `${longestNotes}a`, categoryId: '' },
       message: titleTooLong,
     },
   ];

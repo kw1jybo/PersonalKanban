@@ -3,12 +3,14 @@ import type { Db } from './database';
 import * as createTables from './migrations/001-create-tables';
 import * as createAuthTables from './migrations/002-create-auth-tables';
 import * as createCategories from './migrations/003-create-categories';
+import * as addItemCategory from './migrations/004-add-item-category';
 
 // Run in name order, which is why each name starts with a number. Add a migration by adding a file and a line.
 const MIGRATIONS = {
   '001-create-tables': createTables,
   '002-create-auth-tables': createAuthTables,
   '003-create-categories': createCategories,
+  '004-add-item-category': addItemCategory,
 };
 
 /**

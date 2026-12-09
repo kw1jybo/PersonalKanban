@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CategoryIdSchema } from './category';
 
 export const TITLE_MAX_LENGTH = 120;
 export const NOTES_MAX_LENGTH = 5000;
@@ -51,6 +52,7 @@ export const WorkItemSchema = z.object({
   title: WorkItemTitleSchema,
   notes: WorkItemNotesSchema,
   state: WorkItemStateSchema,
+  categoryId: CategoryIdSchema.nullable(),
   position: z.int().min(0),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -62,6 +64,7 @@ export const CreateWorkItemInputSchema = z.object({
   title: WorkItemTitleSchema,
   notes: WorkItemNotesSchema.default(''),
   state: WorkItemStateSchema.default('backlog'),
+  categoryId: CategoryIdSchema.nullable().default(null),
 });
 export type CreateWorkItemInput = z.infer<typeof CreateWorkItemInputSchema>;
 
@@ -69,6 +72,8 @@ export const UpdateWorkItemInputSchema = z.object({
   id: WorkItemIdSchema,
   title: WorkItemTitleSchema.optional(),
   notes: WorkItemNotesSchema.optional(),
+  /** Left out, the category stays as it is. `null` takes it away. */
+  categoryId: CategoryIdSchema.nullable().optional(),
 });
 export type UpdateWorkItemInput = z.infer<typeof UpdateWorkItemInputSchema>;
 

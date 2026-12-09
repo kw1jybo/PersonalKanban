@@ -19,6 +19,7 @@ describe('WorkItemService - update', () => {
   beforeEach(async () => {
     ({ repository, service, setNow } = th.makeTestService());
     wi1 = await service.createWorkItem({
+      categoryId: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',

@@ -38,7 +38,12 @@ describe('WorkItemService - delete', () => {
     await service.archiveWorkItem({ id: highest.id });
     await service.deleteWorkItem({ id: highest.id });
 
-    const created = await service.createWorkItem({ title: 'Next', notes: '', state: 'done' });
+    const created = await service.createWorkItem({
+      categoryId: null,
+      title: 'Next',
+      notes: '',
+      state: 'done',
+    });
 
     expect(created.boardNumber).toBe(highest.boardNumber + 1);
   });

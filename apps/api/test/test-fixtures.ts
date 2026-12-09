@@ -47,15 +47,19 @@ export function makeTestServices(now: Clock = FIXED_CLOCK_DATE): {
   categories: CategoryService;
 } {
   const writes = createTaskQueue();
+  const repository = new InMemoryWorkItemRepository();
+  const categories = new InMemoryCategoryRepository();
   return {
     workItems: createWorkItemService({
-      repository: new InMemoryWorkItemRepository(),
+      repository,
+      categories,
       now,
       newId: () => WorkItemIdSchema.parse(randomUUID()),
       writes,
     }),
     categories: createCategoryService({
-      categories: new InMemoryCategoryRepository(),
+      categories,
+      workItems: repository,
       newCategoryId: () => CategoryIdSchema.parse(randomUUID()),
       writes,
     }),

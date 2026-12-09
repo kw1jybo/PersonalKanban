@@ -1,6 +1,7 @@
 import type { WorkItem } from '@personalkanban/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
+import { CategorySelect } from './CategorySelect';
 import { parseEditItemForm } from './parse-edit-item-form';
 import { useTRPC } from './trpc';
 import { useRefreshWorkItems } from './use-refresh-work-items';
@@ -16,6 +17,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
   const refreshWorkItems = useRefreshWorkItems();
   const [title, setTitle] = useState(item.title);
   const [notes, setNotes] = useState(item.notes);
+  const [categoryId, setCategoryId] = useState<string>(item.categoryId ?? '');
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const updateItem = useMutation(
@@ -30,7 +32,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = parseEditItemForm({ title, notes });
+    const result = parseEditItemForm({ title, notes, categoryId });
     if (!result.success) {
       setFormError(result.message);
       return;
@@ -59,6 +61,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
         rows={3}
         style={{ minWidth: 0, resize: 'vertical' }}
       />
+      <CategorySelect value={categoryId} onChange={setCategoryId} label="Edit category" />
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <button type="submit" disabled={updateItem.isPending}>
           Save

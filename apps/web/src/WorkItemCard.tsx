@@ -7,6 +7,7 @@ import {
 } from '@personalkanban/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
+import { CategoryHeader } from './CategoryHeader';
 import { COLUMN_LABELS } from './column-labels';
 import { EditItemForm } from './EditItemForm';
 import { itemName } from './item-name';
@@ -52,102 +53,104 @@ export function WorkItemCard({ item, index, columnSize, onMove, isMoving }: Work
           style={{
             border: '1px solid #ccc',
             borderRadius: 4,
-            padding: '0.5rem',
             background: 'white',
             // The library positions a card that is being dragged with this.
             ...provided.draggableProps.style,
           }}
         >
-          {isEditing ? (
-            <>
-              <small>{name}</small>
-              <EditItemForm
-                item={item}
-                onClose={() => {
-                  setIsEditing(false);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <CategoryHeader categoryId={item.categoryId} />
+          <div style={{ padding: '0.5rem' }}>
+            {isEditing ? (
+              <>
                 <small>{name}</small>
-                {/* Only this handle starts a drag, so the buttons and the select below keep working. */}
-                <span
-                  {...provided.dragHandleProps}
-                  aria-label={`Drag ${name}`}
-                  style={{ cursor: 'grab' }}
-                >
-                  ⠿
-                </span>
-              </div>
-              <div>{item.title}</div>
-              {item.notes !== '' && (
-                <p style={{ whiteSpace: 'pre-wrap', color: '#555', margin: '0.25rem 0' }}>
-                  {item.notes}
-                </p>
-              )}
-              <div
-                style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', marginTop: '0.5rem' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsEditing(true);
+                <EditItemForm
+                  item={item}
+                  onClose={() => {
+                    setIsEditing(false);
                   }}
-                  disabled={isBusy}
-                  aria-label={`Edit ${name}`}
+                />
+              </>
+            ) : (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <small>{name}</small>
+                  {/* Only this handle starts a drag, so the buttons and the select below keep working. */}
+                  <span
+                    {...provided.dragHandleProps}
+                    aria-label={`Drag ${name}`}
+                    style={{ cursor: 'grab' }}
+                  >
+                    ⠿
+                  </span>
+                </div>
+                <div>{item.title}</div>
+                {item.notes !== '' && (
+                  <p style={{ whiteSpace: 'pre-wrap', color: '#555', margin: '0.25rem 0' }}>
+                    {item.notes}
+                  </p>
+                )}
+                <div
+                  style={{ display: 'flex', flexWrap: 'wrap', gap: '0.25rem', marginTop: '0.5rem' }}
                 >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    move(item.state, index - 1);
-                  }}
-                  disabled={isBusy || index === 0}
-                  aria-label={`Move ${name} up`}
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    move(item.state, index + 1);
-                  }}
-                  disabled={isBusy || index === columnSize - 1}
-                  aria-label={`Move ${name} down`}
-                >
-                  ↓
-                </button>
-                <select
-                  value={item.state}
-                  onChange={(e) => {
-                    move(WorkItemStateSchema.parse(e.target.value), END_OF_COLUMN);
-                  }}
-                  disabled={isBusy}
-                  aria-label={`Move ${name} to column`}
-                >
-                  {WorkItemStateSchema.options.map((option) => (
-                    <option key={option} value={option}>
-                      {COLUMN_LABELS[option]}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  onClick={() => {
-                    archiveItem.mutate({ id: item.id });
-                  }}
-                  disabled={isBusy}
-                  aria-label={`Archive ${name}`}
-                >
-                  Archive
-                </button>
-              </div>
-              {archiveItem.isError && <p role="alert">Error: {archiveItem.error.message}</p>}
-            </>
-          )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsEditing(true);
+                    }}
+                    disabled={isBusy}
+                    aria-label={`Edit ${name}`}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      move(item.state, index - 1);
+                    }}
+                    disabled={isBusy || index === 0}
+                    aria-label={`Move ${name} up`}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      move(item.state, index + 1);
+                    }}
+                    disabled={isBusy || index === columnSize - 1}
+                    aria-label={`Move ${name} down`}
+                  >
+                    ↓
+                  </button>
+                  <select
+                    value={item.state}
+                    onChange={(e) => {
+                      move(WorkItemStateSchema.parse(e.target.value), END_OF_COLUMN);
+                    }}
+                    disabled={isBusy}
+                    aria-label={`Move ${name} to column`}
+                  >
+                    {WorkItemStateSchema.options.map((option) => (
+                      <option key={option} value={option}>
+                        {COLUMN_LABELS[option]}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      archiveItem.mutate({ id: item.id });
+                    }}
+                    disabled={isBusy}
+                    aria-label={`Archive ${name}`}
+                  >
+                    Archive
+                  </button>
+                </div>
+                {archiveItem.isError && <p role="alert">Error: {archiveItem.error.message}</p>}
+              </>
+            )}
+          </div>
         </li>
       )}
     </Draggable>
