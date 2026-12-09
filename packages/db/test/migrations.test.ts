@@ -1,8 +1,11 @@
 import { WorkItemSchema, WorkItemStateSchema, type WorkItem } from '@personalkanban/shared';
 import { sql } from 'kysely';
+import { Migrator } from 'kysely/migration';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Db } from '../src/database';
 import { migrateToLatest } from '../src/migrate';
+import * as createTables from '../src/migrations/001-create-tables';
+import * as createAuthTables from '../src/migrations/002-create-auth-tables';
 import * as th from './test-fixtures';
 
 describe('migrateToLatest', () => {
@@ -48,6 +51,29 @@ describe('migrateToLatest', () => {
         ],
       },
     ]);
+  });
+
+  // What happens to a board that is already in use when the app is updated.
+  it('keeps the items stored before there were categories, without one', async () => {
+    const before = new Migrator({
+      db,
+      provider: {
+        getMigrations: () =>
+          Promise.resolve({
+            '001-create-tables': createTables,
+            '002-create-auth-tables': createAuthTables,
+          }),
+      },
+    });
+    await before.migrateToLatest();
+    await sql`insert into work_items values
+      ('item-1', 1, 'Write docs', '', 'todo', 0,
+       '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', null)`.execute(db);
+
+    await migrateToLatest(db);
+
+    const rows = await db.selectFrom('workItems').selectAll().execute();
+    expect(rows).toStrictEqual([th.makeWorkItem()]);
   });
 
   it('starts the board counter at 0, in one row', async () => {

@@ -1,13 +1,19 @@
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 import { WorkItemStateSchema } from '@personalkanban/shared';
 import { useQuery } from '@tanstack/react-query';
+import { filterBoard, type ItemFilter } from './board-search';
 import { COLUMN_LABELS } from './column-labels';
 import { dropToMove } from './drop-to-move';
 import { useTRPC } from './trpc';
 import { useMoveWorkItem } from './use-move-work-item';
 import { WorkItemCard } from './WorkItemCard';
 
-export function Board() {
+interface BoardProps {
+  /** Shows only the matching items. `undefined` shows them all. */
+  filter: ItemFilter | undefined;
+}
+
+export function Board({ filter }: BoardProps) {
   const trpc = useTRPC();
   const board = useQuery(trpc.workItem.board.queryOptions());
   const moveItem = useMoveWorkItem();
@@ -19,6 +25,11 @@ export function Board() {
     return <p role="alert">Error: {board.error.message}</p>;
   }
 
+  const shown = filter === undefined ? board.data : filterBoard(board.data, filter);
+  // Among hidden cards "up one place" has no clear meaning, so a narrowed board cannot be reordered.
+  const canReorder = filter === undefined;
+  const nothingMatches = !canReorder && Object.values(shown).every((column) => column.length === 0);
+
   const onDragEnd = (drop: DropResult) => {
     const move = dropToMove(drop);
     if (move !== undefined) {
@@ -29,6 +40,10 @@ export function Board() {
   return (
     <>
       {moveItem.isError && <p role="alert">Error: {moveItem.error.message}</p>}
+      {nothingMatches && <p role="status">No items on the board match your search</p>}
+      {!canReorder && !nothingMatches && (
+        <p>Reordering is off while you search. A card can still be moved to another column.</p>
+      )}
       <DragDropContext onDragEnd={onDragEnd}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: '1rem' }}>
           {WorkItemStateSchema.options.map((state) => (
@@ -66,12 +81,13 @@ export function Board() {
                       outline: snapshot.isDraggingOver ? '2px dashed #3b82f6' : 'none',
                     }}
                   >
-                    {board.data[state].map((item, index) => (
+                    {shown[state].map((item, index) => (
                       <WorkItemCard
                         key={item.id}
                         item={item}
                         index={index}
-                        columnSize={board.data[state].length}
+                        columnSize={shown[state].length}
+                        canReorder={canReorder}
                         onMove={moveItem.mutate}
                         isMoving={moveItem.isPending}
                       />

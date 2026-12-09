@@ -49,16 +49,16 @@ request travels through the code today.
 
 Every type is inferred from a zod schema, as in the rest of the project.
 
-| Schema                | Shape                                                                                                                                                                                                                                                                       |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WorkItemIdSchema`    | A branded string, like `UserId`, so only parsed ids are accepted                                                                                                                                                                                                            |
-| `WorkItemStateSchema` | `z.enum(['backlog', 'todo', 'in_progress', 'blocked', 'done'])`, a union of those strings                                                                                                                                                                                   |
-| `WorkItemSchema`      | `id`, `boardNumber` (branded integer, 1 or more, assigned at creation, never reused), `title` (trimmed, 1-120 chars), `notes` (up to 5000, may be empty, no default), `state`, `position` (integer, 0 or more), `createdAt`, `updatedAt`, `archivedAt` (ISO date or `null`) |
-| `CreateWorkItemInput` | `title`, optional `notes` (default empty), optional `state` (default `backlog`)                                                                                                                                                                                             |
-| `UpdateWorkItemInput` | `id`, optional `title`, optional `notes`                                                                                                                                                                                                                                    |
-| `MoveWorkItemInput`   | `id`, target `state`, target `position` in that column                                                                                                                                                                                                                      |
-| `WorkItemIdInput`     | `{ id }`, shared by archive, restore and delete                                                                                                                                                                                                                             |
-| `BoardSchema`         | One list of items per state, each ordered by `position`                                                                                                                                                                                                                     |
+| Schema                | Shape                                                                                                                                                                                                                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WorkItemIdSchema`    | A branded string, like `UserId`, so only parsed ids are accepted                                                                                                                                                                                                                                      |
+| `WorkItemStateSchema` | `z.enum(['backlog', 'todo', 'in_progress', 'blocked', 'done'])`, a union of those strings                                                                                                                                                                                                             |
+| `WorkItemSchema`      | `id`, `boardNumber` (branded integer, 1 or more, assigned at creation, never reused), `title` (trimmed, 1-120 chars), `notes` (up to 5000, may be empty, no default), `state`, `categoryId` (or `null`), `position` (integer, 0 or more), `createdAt`, `updatedAt`, `archivedAt` (ISO date or `null`) |
+| `CreateWorkItemInput` | `title`, optional `notes` (default empty), optional `state` (default `backlog`), optional `categoryId` (default none)                                                                                                                                                                                 |
+| `UpdateWorkItemInput` | `id`, optional `title`, optional `notes`, optional `categoryId` (`null` takes it away)                                                                                                                                                                                                                |
+| `MoveWorkItemInput`   | `id`, target `state`, target `position` in that column                                                                                                                                                                                                                                                |
+| `WorkItemIdInput`     | `{ id }`, shared by archive, restore and delete                                                                                                                                                                                                                                                       |
+| `BoardSchema`         | One list of items per state, each ordered by `position`                                                                                                                                                                                                                                               |
 
 TypeScript's `enum` keyword is not used. A zod enum gives the runtime check, the type and exhaustive
 `switch` checking (with `assertNever`) from one definition.
@@ -298,6 +298,35 @@ One command starts the whole app on a machine at home, and the board survives up
 
 Left for a public server, if that ever comes: limiting guesses per address, security headers, and turning off
 `/api/docs`.
+
+### Milestone 7: categories and search
+
+Issues 29, 30 and 31. An item can be put in a category, which shows as a coloured header, and the board can be
+searched.
+
+**Decisions:**
+
+| Decision                  | Choice                                                                                             |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| Categories per item       | One or none, since a card has one header                                                           |
+| Colours                   | A fixed set of eight names in `shared`; the web app decides their look, and a test checks contrast |
+| Names                     | Trimmed, 1 to 30 characters, unique whatever the capitals                                          |
+| Deleting one in use       | Its items stay, without a category, and their `updatedAt` does not move                            |
+| An unknown category       | 400, not 404, so that it cannot be taken to mean that the item is missing                          |
+| Writing at once           | The work item and category services share one write queue                                          |
+| Foreign key               | None, as with sessions: the services keep the rule                                                 |
+| What search looks at      | Title and notes, ignoring case; an item name such as `PK-12` only when it matches whole            |
+| Where matching happens    | One `matchesSearch` in `core`, used by the web app on what it has loaded and by `GET /api/items`   |
+| Archived items            | Left out of a search unless "include archive" is on                                                |
+| Reordering while narrowed | Off: dragging and the up and down buttons. The column select still works                           |
+
+**Slices:**
+
+| Slice | Goal                                                  |
+| ----- | ----------------------------------------------------- |
+| 7a    | Create, change and delete categories (issue 29)       |
+| 7b    | Give an item a category, shown as a header (issue 30) |
+| 7c    | Search and filter (issue 31)                          |
 
 ## Open questions
 

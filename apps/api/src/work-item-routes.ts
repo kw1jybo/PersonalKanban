@@ -5,6 +5,7 @@ import {
   UpdateWorkItemInputSchema,
   WorkItemReferenceSchema,
   WorkItemSchema,
+  WorkItemSearchSchema,
 } from '@personalkanban/shared';
 import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
@@ -20,6 +21,11 @@ const ItemParamsSchema = z.object({
 // The id arrives in the address, so each body is the shared input without it.
 const UpdateBodySchema = UpdateWorkItemInputSchema.omit({ id: true });
 const MoveBodySchema = MoveWorkItemInputSchema.omit({ id: true });
+
+// Everything in an address is text, so the flag is read from words such as `true` and `false`.
+const SearchQuerySchema = WorkItemSearchSchema.extend({
+  includeArchived: z.stringbool().default(false),
+});
 
 // What the description lists for each kind of route, besides success.
 const SIGNED_IN_ERRORS = { 401: ApiErrorSchema };
@@ -59,6 +65,18 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
       },
     },
     () => workItems.listArchived(),
+  );
+
+  app.get(
+    '/items',
+    {
+      schema: {
+        summary: 'Search the items by text and category',
+        querystring: SearchQuerySchema,
+        response: { 200: z.array(WorkItemSchema), 400: ApiErrorSchema, ...SIGNED_IN_ERRORS },
+      },
+    },
+    (request) => workItems.searchWorkItems(request.query),
   );
 
   app.post(

@@ -84,5 +84,16 @@ export const MoveWorkItemInputSchema = z.object({
 });
 export type MoveWorkItemInput = z.infer<typeof MoveWorkItemInputSchema>;
 
+export const SEARCH_TEXT_MAX_LENGTH = 200;
+
+/** Which items to look for. With nothing set, every item on the board matches. */
+export const WorkItemSearchSchema = z.object({
+  /** Looked for in titles and notes, ignoring case. An item name, such as `PK-12`, finds that item too. */
+  text: z.string().max(SEARCH_TEXT_MAX_LENGTH).default(''),
+  categoryId: CategoryIdSchema.optional(),
+  includeArchived: z.boolean().default(false),
+});
+export type WorkItemSearch = z.infer<typeof WorkItemSearchSchema>;
+
 export const BoardSchema = z.record(WorkItemStateSchema, z.array(WorkItemSchema));
 export type Board = z.infer<typeof BoardSchema>;

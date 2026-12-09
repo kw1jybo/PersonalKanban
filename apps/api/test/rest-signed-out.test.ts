@@ -42,6 +42,7 @@ describe('REST API - signed out', () => {
       'GET /api/auth/me': 401,
       'GET /api/board': 401,
       'GET /api/archive': 401,
+      'GET /api/items': 401,
       'POST /api/items': 401,
       'PATCH /api/items/{id}': 401,
       'DELETE /api/items/{id}': 401,
