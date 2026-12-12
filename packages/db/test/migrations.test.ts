@@ -1,4 +1,9 @@
-import { WorkItemSchema, WorkItemStateSchema, type WorkItem } from '@personalkanban/shared';
+import {
+  WorkItemSchema,
+  WorkItemSizeSchema,
+  WorkItemStateSchema,
+  type WorkItem,
+} from '@personalkanban/shared';
 import { sql } from 'kysely';
 import { Migrator } from 'kysely/migration';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -6,6 +11,8 @@ import { openDatabase, type Db } from '../src/database';
 import { migrateToLatest } from '../src/migrate';
 import * as createTables from '../src/migrations/001-create-tables';
 import * as createAuthTables from '../src/migrations/002-create-auth-tables';
+import * as createCategories from '../src/migrations/003-create-categories';
+import * as addItemCategory from '../src/migrations/004-add-item-category';
 import * as th from './test-fixtures';
 
 describe('migrateToLatest', () => {
@@ -48,6 +55,7 @@ describe('migrateToLatest', () => {
           'updated_at',
           'archived_at',
           'category_id',
+          'size',
         ],
       },
     ]);
@@ -74,6 +82,40 @@ describe('migrateToLatest', () => {
 
     const rows = await db.selectFrom('workItems').selectAll().execute();
     expect(rows).toStrictEqual([th.makeWorkItem()]);
+  });
+
+  it('keeps the items stored before there were sizes, without one', async () => {
+    const before = new Migrator({
+      db,
+      provider: {
+        getMigrations: () =>
+          Promise.resolve({
+            '001-create-tables': createTables,
+            '002-create-auth-tables': createAuthTables,
+            '003-create-categories': createCategories,
+            '004-add-item-category': addItemCategory,
+          }),
+      },
+    });
+    await before.migrateToLatest();
+    await sql`insert into work_items values
+      ('item-1', 1, 'Write docs', '', 'todo', 0,
+       '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', null, 'category-1')`.execute(db);
+
+    await migrateToLatest(db);
+
+    const rows = await db.selectFrom('workItems').selectAll().execute();
+    expect(rows).toStrictEqual([th.makeWorkItem({ categoryId: 'category-1' })]);
+  });
+
+  it.each(WorkItemSizeSchema.options)('lets an item be stored as %s', async (size) => {
+    await migrateToLatest(db);
+    const item: WorkItem = { ...th.makeWorkItem(), size };
+
+    await db.insertInto('workItems').values(item).execute();
+
+    const items = await db.selectFrom('workItems').selectAll().execute();
+    expect(items).toStrictEqual([item]);
   });
 
   it('starts the board counter at 0, in one row', async () => {

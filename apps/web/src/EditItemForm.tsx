@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
 import { CategorySelect } from './CategorySelect';
 import { parseEditItemForm } from './parse-edit-item-form';
+import { SizeSelect } from './SizeSelect';
 import { useTRPC } from './trpc';
 import { useRefreshWorkItems } from './use-refresh-work-items';
 
@@ -18,6 +19,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
   const [title, setTitle] = useState(item.title);
   const [notes, setNotes] = useState(item.notes);
   const [categoryId, setCategoryId] = useState<string>(item.categoryId ?? '');
+  const [size, setSize] = useState<string>(item.size ?? '');
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const updateItem = useMutation(
@@ -32,7 +34,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = parseEditItemForm({ title, notes, categoryId });
+    const result = parseEditItemForm({ title, notes, categoryId, size });
     if (!result.success) {
       setFormError(result.message);
       return;
@@ -62,6 +64,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
         style={{ minWidth: 0, resize: 'vertical' }}
       />
       <CategorySelect value={categoryId} onChange={setCategoryId} label="Edit category" />
+      <SizeSelect value={size} onChange={setSize} label="Edit size" />
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <button type="submit" disabled={updateItem.isPending}>
           Save

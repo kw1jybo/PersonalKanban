@@ -19,52 +19,73 @@ describe('parseEditItemForm', () => {
   const acceptedCases: AcceptedCase[] = [
     {
       name: 'a title and notes',
-      values: { title: 'Valid Title', notes: 'Valid notes', categoryId: '' },
-      changes: { title: 'Valid Title', notes: 'Valid notes', categoryId: null },
+      values: { title: 'Valid Title', notes: 'Valid notes', categoryId: '', size: '' },
+      changes: { title: 'Valid Title', notes: 'Valid notes', categoryId: null, size: null },
     },
     {
       name: 'a title with spaces around it',
-      values: { title: '    Valid Title     ', notes: '', categoryId: '' },
-      changes: { title: 'Valid Title', notes: '', categoryId: null },
+      values: { title: '    Valid Title     ', notes: '', categoryId: '', size: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null, size: null },
     },
     {
       name: 'a title with tabs and newlines',
-      values: { title: '  \r\n  Valid Title    \t ', notes: '', categoryId: '' },
-      changes: { title: 'Valid Title', notes: '', categoryId: null },
+      values: { title: '  \r\n  Valid Title    \t ', notes: '', categoryId: '', size: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null, size: null },
     },
     {
       name: 'empty notes',
-      values: { title: 'Valid Title', notes: '', categoryId: '' },
-      changes: { title: 'Valid Title', notes: '', categoryId: null },
+      values: { title: 'Valid Title', notes: '', categoryId: '', size: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null, size: null },
     },
     {
       name: 'notes, kept exactly as typed',
-      values: { title: 'Valid Title', notes: '  indented\n\nand spaced  ', categoryId: '' },
-      changes: { title: 'Valid Title', notes: '  indented\n\nand spaced  ', categoryId: null },
+      values: {
+        title: 'Valid Title',
+        notes: '  indented\n\nand spaced  ',
+        categoryId: '',
+        size: '',
+      },
+      changes: {
+        title: 'Valid Title',
+        notes: '  indented\n\nand spaced  ',
+        categoryId: null,
+        size: null,
+      },
     },
     {
       name: 'a title at max length',
-      values: { title: longestTitle, notes: '', categoryId: '' },
-      changes: { title: longestTitle, notes: '', categoryId: null },
+      values: { title: longestTitle, notes: '', categoryId: '', size: '' },
+      changes: { title: longestTitle, notes: '', categoryId: null, size: null },
     },
     {
       name: 'a padded title at max length',
-      values: { title: `  ${longestTitle}  `, notes: '', categoryId: '' },
-      changes: { title: longestTitle, notes: '', categoryId: null },
+      values: { title: `  ${longestTitle}  `, notes: '', categoryId: '', size: '' },
+      changes: { title: longestTitle, notes: '', categoryId: null, size: null },
     },
     {
       name: 'notes at max length',
-      values: { title: 'Valid Title', notes: longestNotes, categoryId: '' },
-      changes: { title: 'Valid Title', notes: longestNotes, categoryId: null },
+      values: { title: 'Valid Title', notes: longestNotes, categoryId: '', size: '' },
+      changes: { title: 'Valid Title', notes: longestNotes, categoryId: null, size: null },
     },
     {
       name: 'a chosen category',
-      values: { title: 'Valid Title', notes: '', categoryId: 'category-1' },
+      values: { title: 'Valid Title', notes: '', categoryId: 'category-1', size: '' },
       changes: {
         title: 'Valid Title',
         notes: '',
         categoryId: CategoryIdSchema.parse('category-1'),
+        size: null,
       },
+    },
+    {
+      name: 'a chosen size',
+      values: { title: 'Valid Title', notes: '', categoryId: '', size: 'x-large' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null, size: 'x-large' },
+    },
+    {
+      name: 'no size, which takes the size away',
+      values: { title: 'Valid Title', notes: '', categoryId: '', size: '' },
+      changes: { title: 'Valid Title', notes: '', categoryId: null, size: null },
     },
   ];
 
@@ -88,33 +109,43 @@ describe('parseEditItemForm', () => {
   const rejectedCases: RejectedCase[] = [
     {
       name: 'an empty title',
-      values: { title: '', notes: '', categoryId: '' },
+      values: { title: '', notes: '', categoryId: '', size: '' },
       message: titleRequired,
     },
     {
       name: 'a whitespace-only title',
-      values: { title: ' \t\r\n ', notes: '', categoryId: '' },
+      values: { title: ' \t\r\n ', notes: '', categoryId: '', size: '' },
       message: titleRequired,
     },
     {
       name: 'a title over max length',
-      values: { title: `${longestTitle}a`, notes: '', categoryId: '' },
+      values: { title: `${longestTitle}a`, notes: '', categoryId: '', size: '' },
       message: titleTooLong,
     },
     {
       name: 'notes over max length',
-      values: { title: 'Valid Title', notes: `${longestNotes}a`, categoryId: '' },
+      values: { title: 'Valid Title', notes: `${longestNotes}a`, categoryId: '', size: '' },
       message: notesTooLong,
     },
     {
       name: 'a blank title before long notes',
-      values: { title: '', notes: `${longestNotes}a`, categoryId: '' },
+      values: { title: '', notes: `${longestNotes}a`, categoryId: '', size: '' },
       message: titleRequired,
     },
     {
       name: 'a long title before long notes',
-      values: { title: `${longestTitle}a`, notes: `${longestNotes}a`, categoryId: '' },
+      values: { title: `${longestTitle}a`, notes: `${longestNotes}a`, categoryId: '', size: '' },
       message: titleTooLong,
+    },
+    {
+      name: 'an unknown size',
+      values: { title: 'Valid Title', notes: '', categoryId: '', size: 'huge' },
+      message: 'Choose a size',
+    },
+    {
+      name: 'long notes before an unknown size',
+      values: { title: 'Valid Title', notes: `${longestNotes}a`, categoryId: '', size: 'huge' },
+      message: notesTooLong,
     },
   ];
 

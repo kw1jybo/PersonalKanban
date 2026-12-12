@@ -764,6 +764,19 @@ landing between those two steps would leave an item pointing at nothing.
 In an update, `categoryId` has three meanings: an id sets it, `null` takes it away, and leaving it out keeps it.
 That is why the service tests for `undefined` instead of using `??`, which treats `null` and `undefined` alike.
 
+## Sizes
+
+An item can have a t-shirt size: `x-small`, `small`, `medium`, `large` or `x-large`, or none (`null`). The five
+values are one `z.enum` in `shared/src/schemas/work-item.ts`, so the database column, the tRPC and REST inputs and the
+web picker all come from it. `web/src/size-labels.ts` gives each size its wording, as a `Record` over every size,
+and the card shows it as a small `XS` to `XL` tag.
+
+A size works like `categoryId` in an update: a value sets it, `null` takes it away, and leaving it out keeps it. The
+service also counts a size change when it decides whether anything changed, so a size-only edit is saved.
+
+The column has no `check` on its values, for the same reason as a category colour: SQLite cannot change one
+without rebuilding the table, and `WorkItemSchema` checks every row as it is read.
+
 ## Searching
 
 ```

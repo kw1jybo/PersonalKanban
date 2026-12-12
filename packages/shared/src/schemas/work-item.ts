@@ -22,6 +22,9 @@ export type WorkItemIdInput = z.infer<typeof WorkItemIdInputSchema>;
 export const WorkItemNumberSchema = z.int().min(1).brand<'WorkItemNumber'>();
 export type WorkItemNumber = z.infer<typeof WorkItemNumberSchema>;
 
+export const WorkItemSizeSchema = z.enum(['x-small', 'small', 'medium', 'large', 'x-large']);
+export type WorkItemSize = z.infer<typeof WorkItemSizeSchema>;
+
 const ITEM_PREFIX = 'PK';
 
 /** How an item is named, such as `PK-12`. */
@@ -53,6 +56,7 @@ export const WorkItemSchema = z.object({
   notes: WorkItemNotesSchema,
   state: WorkItemStateSchema,
   categoryId: CategoryIdSchema.nullable(),
+  size: WorkItemSizeSchema.nullable(),
   position: z.int().min(0),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -65,6 +69,7 @@ export const CreateWorkItemInputSchema = z.object({
   notes: WorkItemNotesSchema.default(''),
   state: WorkItemStateSchema.default('backlog'),
   categoryId: CategoryIdSchema.nullable().default(null),
+  size: WorkItemSizeSchema.nullable().default(null),
 });
 export type CreateWorkItemInput = z.infer<typeof CreateWorkItemInputSchema>;
 
@@ -74,6 +79,8 @@ export const UpdateWorkItemInputSchema = z.object({
   notes: WorkItemNotesSchema.optional(),
   /** Left out, the category stays as it is. `null` takes it away. */
   categoryId: CategoryIdSchema.nullable().optional(),
+  /** Left out, the size stays as it is. `null` takes it away. */
+  size: WorkItemSizeSchema.nullable().optional(),
 });
 export type UpdateWorkItemInput = z.infer<typeof UpdateWorkItemInputSchema>;
 

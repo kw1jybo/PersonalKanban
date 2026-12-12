@@ -11,6 +11,7 @@ import { CategoryHeader } from './CategoryHeader';
 import { COLUMN_LABELS } from './column-labels';
 import { EditItemForm } from './EditItemForm';
 import { itemName } from './item-name';
+import { SizeBadge } from './SizeBadge';
 import { useTRPC } from './trpc';
 import { useRefreshWorkItems } from './use-refresh-work-items';
 
@@ -86,7 +87,10 @@ export function WorkItemCard({
             ) : (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <small>{name}</small>
+                  <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                    <small>{name}</small>
+                    {item.size !== null && <SizeBadge size={item.size} />}
+                  </span>
                   {canReorder && (
                     // Only this handle starts a drag, so the buttons and the select below keep working.
                     <span

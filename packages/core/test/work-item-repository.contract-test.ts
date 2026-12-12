@@ -56,6 +56,16 @@ export function describeWorkItemRepository(
       expect(await repository.get(item.id)).toStrictEqual(item);
     });
 
+    it('keeps the size of a saved item, and takes it away when it is saved without one', async () => {
+      const item = th.makeWorkItem({ size: 'large' });
+      await repository.save(item);
+      expect(await repository.get(item.id)).toStrictEqual(item);
+
+      const cleared = { ...item, size: null };
+      await repository.save(cleared);
+      expect(await repository.get(item.id)).toStrictEqual(cleared);
+    });
+
     it('returns undefined from get for an unknown id', async () => {
       expect(await repository.get(WorkItemIdSchema.parse('unknown-id'))).toBeUndefined();
     });

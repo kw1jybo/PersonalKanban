@@ -20,6 +20,7 @@ describe('WorkItemService - update', () => {
     ({ repository, service, setNow } = th.makeTestService());
     wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -79,6 +80,68 @@ describe('WorkItemService - update', () => {
     expectUpdated(updated, wi1, { notes: '', updatedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED });
   });
 
+  // A size-only change must not be mistaken for "nothing changed" and skipped.
+  it('sets a size when it is the only change', async () => {
+    const updated = await service.updateWorkItem({ id: wi1.id, size: 'medium' });
+
+    expectUpdated(updated, wi1, {
+      size: 'medium',
+      updatedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED,
+    });
+    expect(await repository.get(wi1.id)).toStrictEqual(updated);
+  });
+
+  it('changes a size to another size', async () => {
+    const sized = await service.updateWorkItem({ id: wi1.id, size: 'small' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, size: 'x-large' });
+
+    expectUpdated(updated, sized, {
+      size: 'x-large',
+      updatedAt: th.FIXED_CLOCK_DATE_STRING_RESTORED,
+    });
+  });
+
+  it('takes the size away when null is sent', async () => {
+    await service.updateWorkItem({ id: wi1.id, size: 'large' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, size: null });
+
+    expect(updated.size).toBeNull();
+    expect(updated.updatedAt).toBe(th.FIXED_CLOCK_DATE_STRING_RESTORED);
+    expect(await repository.get(wi1.id)).toStrictEqual(updated);
+  });
+
+  it('keeps the size when it is not sent', async () => {
+    const sized = await service.updateWorkItem({ id: wi1.id, size: 'large' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, title: 'Updated Title' });
+
+    expectUpdated(updated, sized, {
+      title: 'Updated Title',
+      updatedAt: th.FIXED_CLOCK_DATE_STRING_RESTORED,
+    });
+    expect(updated.size).toBe('large');
+  });
+
+  it('does not update if the same size is provided', async () => {
+    const sized = await service.updateWorkItem({ id: wi1.id, size: 'large' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, size: 'large' });
+
+    expectUpdated(updated, sized, {});
+  });
+
+  it('does not update if null is sent for an item that has no size', async () => {
+    const updated = await service.updateWorkItem({ id: wi1.id, size: null });
+
+    expectUpdated(updated, wi1, {});
+  });
+
   it('board reflects updated work item', async () => {
     await service.updateWorkItem({ id: wi1.id, title: 'Updated Title' });
     const board = await service.getBoard();
@@ -102,6 +165,7 @@ describe('WorkItemService - update', () => {
   it.each<ArchivedCase>([
     { name: 'a new title', changes: { title: 'Updated Title' } },
     { name: 'new notes', changes: { notes: 'Updated Notes' } },
+    { name: 'a new size', changes: { size: 'large' } },
     { name: 'no changes', changes: {} },
   ])('throws ConflictError for $name on an archived item', async ({ changes }) => {
     const archived = await service.archiveWorkItem({ id: wi1.id });

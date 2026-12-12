@@ -4,6 +4,7 @@ import { useState, type SubmitEvent } from 'react';
 import { CategorySelect } from './CategorySelect';
 import { COLUMN_LABELS } from './column-labels';
 import { parseAddItemForm } from './parse-add-item-form';
+import { SizeSelect } from './SizeSelect';
 import { useTRPC } from './trpc';
 import { useRefreshWorkItems } from './use-refresh-work-items';
 
@@ -13,6 +14,7 @@ export function AddItemForm() {
   const [title, setTitle] = useState('');
   const [state, setState] = useState('backlog');
   const [categoryId, setCategoryId] = useState('');
+  const [size, setSize] = useState('');
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const createItem = useMutation(
@@ -27,7 +29,7 @@ export function AddItemForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = parseAddItemForm({ title, state, categoryId });
+    const result = parseAddItemForm({ title, state, categoryId, size });
     if (!result.success) {
       setFormError(result.message);
       return;
@@ -63,6 +65,7 @@ export function AddItemForm() {
         ))}
       </select>
       <CategorySelect value={categoryId} onChange={setCategoryId} label="Category" />
+      <SizeSelect value={size} onChange={setSize} label="Size" />
       <button type="submit" disabled={createItem.isPending}>
         Add
       </button>

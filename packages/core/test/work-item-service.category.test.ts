@@ -18,7 +18,7 @@ describe('work items and their category', () => {
   });
 
   function create(categoryId: CategoryId | null): Promise<WorkItem> {
-    const input = { title: 'A', notes: '', state: 'todo' as const, categoryId };
+    const input = { title: 'A', notes: '', state: 'todo' as const, categoryId, size: null };
     return setup.service.createWorkItem(input);
   }
 
