@@ -50,52 +50,63 @@ export function Board({ filter }: BoardProps) {
             <section
               key={state}
               style={{
-                border: '1px solid #bbb',
-                borderRadius: 6,
-                padding: '0 0.5rem 0.5rem',
-                background: '#f6f6f6',
                 // Lets the drop area below fill the box, down to the bottom of the tallest column.
                 display: 'flex',
                 flexDirection: 'column',
               }}
             >
-              <h2>{COLUMN_LABELS[state]}</h2>
-              <Droppable droppableId={state}>
-                {(provided, snapshot) => (
-                  <ul
-                    ref={provided.innerRef}
-                    {...provided.droppableProps}
-                    style={{
-                      listStyle: 'none',
-                      margin: 0,
-                      padding: '0.25rem',
-                      display: 'grid',
-                      gap: '0.5rem',
-                      // The whole rest of the box is the drop area, empty column or not.
-                      flex: 1,
-                      minHeight: '6rem',
-                      alignContent: 'start',
-                      borderRadius: 4,
-                      // Shows which column the card will land in.
-                      background: snapshot.isDraggingOver ? '#dbeafe' : 'transparent',
-                      outline: snapshot.isDraggingOver ? '2px dashed #3b82f6' : 'none',
-                    }}
-                  >
-                    {shown[state].map((item, index) => (
-                      <WorkItemCard
-                        key={item.id}
-                        item={item}
-                        index={index}
-                        columnSize={shown[state].length}
-                        canReorder={canReorder}
-                        onMove={moveItem.mutate}
-                        isMoving={moveItem.isPending}
-                      />
-                    ))}
-                    {provided.placeholder}
-                  </ul>
-                )}
-              </Droppable>
+              <h2 style={{ textAlign: 'center' }}>
+                {COLUMN_LABELS[state]} ({shown[state].length})
+              </h2>
+              <div
+                style={{
+                  border: '1px solid #bbb',
+                  borderRadius: 6,
+                  padding: '0.5rem',
+                  background: '#f6f6f6',
+                  // Fills the rest of the column, so every box ends at the same height.
+                  flex: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                }}
+              >
+                <Droppable droppableId={state}>
+                  {(provided, snapshot) => (
+                    <ul
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      style={{
+                        listStyle: 'none',
+                        margin: 0,
+                        padding: '0.25rem',
+                        display: 'grid',
+                        gap: '0.5rem',
+                        // The whole rest of the box is the drop area, empty column or not.
+                        flex: 1,
+                        minHeight: '6rem',
+                        alignContent: 'start',
+                        borderRadius: 4,
+                        // Shows which column the card will land in.
+                        background: snapshot.isDraggingOver ? '#dbeafe' : 'transparent',
+                        outline: snapshot.isDraggingOver ? '2px dashed #3b82f6' : 'none',
+                      }}
+                    >
+                      {shown[state].map((item, index) => (
+                        <WorkItemCard
+                          key={item.id}
+                          item={item}
+                          index={index}
+                          columnSize={shown[state].length}
+                          canReorder={canReorder}
+                          onMove={moveItem.mutate}
+                          isMoving={moveItem.isPending}
+                        />
+                      ))}
+                      {provided.placeholder}
+                    </ul>
+                  )}
+                </Droppable>
+              </div>
             </section>
           ))}
         </div>
