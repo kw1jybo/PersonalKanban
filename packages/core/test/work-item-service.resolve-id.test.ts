@@ -16,7 +16,13 @@ describe('WorkItemService - resolveId', () => {
   });
 
   function create(title: string) {
-    return service.createWorkItem({ categoryId: null, title, notes: '', state: 'todo' });
+    return service.createWorkItem({
+      categoryId: null,
+      size: null,
+      title,
+      notes: '',
+      state: 'todo',
+    });
   }
 
   it('finds the item with the board number', async () => {

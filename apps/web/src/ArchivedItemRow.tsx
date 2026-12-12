@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
 import { COLUMN_LABELS } from './column-labels';
 import { itemName } from './item-name';
+import { SizeBadge } from './SizeBadge';
 import { useTRPC } from './trpc';
 import { useRefreshWorkItems } from './use-refresh-work-items';
 
@@ -28,6 +29,7 @@ export function ArchivedItemRow({ item }: ArchivedItemRowProps) {
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
         <small>{name}</small>
         <span>{item.title}</span>
+        {item.size !== null && <SizeBadge size={item.size} />}
         <small style={{ color: '#555', marginRight: 'auto' }}>{COLUMN_LABELS[item.state]}</small>
         {isConfirmingDelete ? (
           <>

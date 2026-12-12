@@ -49,6 +49,7 @@ describe('REST work items', () => {
         notes: '',
         state: 'backlog',
         categoryId: null,
+        size: null,
         position: 0,
         createdAt: th.FIXED_CLOCK_DATE_STRING,
         updatedAt: th.FIXED_CLOCK_DATE_STRING,
@@ -71,6 +72,7 @@ describe('REST work items', () => {
       { name: 'no title', payload: {}, path: 'title' },
       { name: 'a blank title', payload: { title: '   ' }, path: 'title' },
       { name: 'an unknown column', payload: { title: 'A', state: 'someday' }, path: 'state' },
+      { name: 'an unknown size', payload: { title: 'A', size: 'huge' }, path: 'size' },
     ])('refuses $name with 400 and stores nothing', async ({ payload, path }) => {
       const res = await send('POST', '/api/items', payload);
 

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { WorkItemService } from '../src/work-item-service';
 import type { WorkItemRepository } from '../src/work-item-repository';
 import * as th from './test-fixtures';
-import { WorkItemSchema, WorkItemStateSchema } from '@personalkanban/shared';
+import { WorkItemSchema, WorkItemSizeSchema, WorkItemStateSchema } from '@personalkanban/shared';
 
 describe('WorkItemService', () => {
   let repository: WorkItemRepository;
@@ -17,18 +17,21 @@ describe('WorkItemService', () => {
     async (state) => {
       const wi1 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 1',
         notes: '',
         state: state,
       });
       const wi2 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 2',
         notes: '',
         state: state,
       });
       const wi3 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 3',
         notes: '',
         state: state,
@@ -42,30 +45,35 @@ describe('WorkItemService', () => {
   it('work items created in columns start at position 0', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
     });
     const wi2 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 2',
       notes: '',
       state: 'in_progress',
     });
     const wi3 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 3',
       notes: '',
       state: 'done',
     });
     const wi4 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 4',
       notes: '',
       state: 'blocked',
     });
     const wi5 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 5',
       notes: '',
       state: 'backlog',
@@ -82,18 +90,21 @@ describe('WorkItemService', () => {
     async (state) => {
       const wi1 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 1',
         notes: '',
         state: state,
       });
       const wi2 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 2',
         notes: '',
         state: state,
       });
       const wi3 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 3',
         notes: '',
         state: state,
@@ -102,6 +113,7 @@ describe('WorkItemService', () => {
       await repository.save({ ...wi2, archivedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED });
       const wi4 = await service.createWorkItem({
         categoryId: null,
+        size: null,
         title: 'Item 4',
         notes: '',
         state: state,
@@ -116,6 +128,7 @@ describe('WorkItemService', () => {
   it('copies the input, starts unarchived and uses the clock for both timestamps', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -128,15 +141,42 @@ describe('WorkItemService', () => {
     expect(wi1.updatedAt).toBe(th.FIXED_CLOCK_DATE_STRING);
   });
 
+  it.each(WorkItemSizeSchema.options)('keeps the size %s an item is created with', async (size) => {
+    const created = await service.createWorkItem({
+      categoryId: null,
+      size,
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
+
+    expect(created.size).toBe(size);
+    expect(await repository.get(created.id)).toStrictEqual(created);
+  });
+
+  it('starts without a size when none is given', async () => {
+    const created = await service.createWorkItem({
+      categoryId: null,
+      size: null,
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
+
+    expect(created.size).toBeNull();
+  });
+
   it('two items with the same title get different ids and numbers', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
     });
     const wi2 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -150,18 +190,21 @@ describe('WorkItemService', () => {
   it('numbers items 1, 2, 3 across the whole board, not per column', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
     });
     const wi2 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 2',
       notes: '',
       state: 'done',
     });
     const wi3 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 3',
       notes: '',
       state: 'todo',
@@ -174,12 +217,14 @@ describe('WorkItemService', () => {
   it('does not reuse the number of an archived item', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
     });
     const wi2 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 2',
       notes: '',
       state: 'todo',
@@ -188,6 +233,7 @@ describe('WorkItemService', () => {
     await repository.save({ ...wi1, archivedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED });
     const wi3 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 3',
       notes: '',
       state: 'todo',
@@ -199,6 +245,7 @@ describe('WorkItemService', () => {
   it('returns an item that passes WorkItemSchema', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -209,6 +256,7 @@ describe('WorkItemService', () => {
   it('saves the item so getBoard returns it', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',

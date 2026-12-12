@@ -19,7 +19,7 @@ const E = WorkItemIdSchema.parse('id-5');
 const create =
   (title: string): Write =>
   (service) =>
-    service.createWorkItem({ categoryId: null, title, notes: '', state: 'todo' });
+    service.createWorkItem({ categoryId: null, size: null, title, notes: '', state: 'todo' });
 
 const CASES: ConcurrentCase[] = [
   { name: 'two creates in one column', writes: [create('F'), create('G')] },

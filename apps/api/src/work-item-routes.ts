@@ -95,7 +95,7 @@ export const workItemRoutes: FastifyPluginCallbackZod<ContextServices> = (
     '/items/:id',
     {
       schema: {
-        summary: "Change an item's title, notes or category",
+        summary: "Change an item's title, notes, category or size",
         params: ItemParamsSchema,
         body: UpdateBodySchema,
         response: { 200: WorkItemSchema, ...STATE_ERRORS },

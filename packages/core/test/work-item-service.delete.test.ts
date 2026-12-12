@@ -40,6 +40,7 @@ describe('WorkItemService - delete', () => {
 
     const created = await service.createWorkItem({
       categoryId: null,
+      size: null,
       title: 'Next',
       notes: '',
       state: 'done',

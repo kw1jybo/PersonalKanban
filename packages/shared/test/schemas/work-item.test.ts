@@ -7,6 +7,7 @@ import {
   WorkItemTitleSchema,
   WorkItemNotesSchema,
   WorkItemNumberSchema,
+  WorkItemSizeSchema,
   WorkItemSchema,
   WorkItemIdInputSchema,
   CreateWorkItemInputSchema,
@@ -29,6 +30,7 @@ const validWorkItemBase = {
   notes: 'Test Notes',
   state: 'backlog',
   categoryId: null,
+  size: null,
   position: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -66,6 +68,12 @@ describe('Schema reuse', () => {
   it('Ensures WorkItemNumberSchema is reused', () => {
     expect(WorkItemSchema.shape.boardNumber).toBe(WorkItemNumberSchema);
   });
+
+  it('Ensures size schemas are reused', () => {
+    expect(WorkItemSchema.shape.size.unwrap()).toBe(WorkItemSizeSchema);
+    expect(CreateWorkItemInputSchema.shape.size.unwrap().unwrap()).toBe(WorkItemSizeSchema);
+    expect(UpdateWorkItemInputSchema.shape.size.unwrap().unwrap()).toBe(WorkItemSizeSchema);
+  });
 });
 
 ////////////////
@@ -77,6 +85,37 @@ describe('WorkItemStateSchema', () => {
 
   it('rejects an unknown state', () => {
     expect(WorkItemStateSchema.safeParse('unknown').success).toBe(false);
+  });
+});
+
+////////////////
+
+describe('WorkItemSizeSchema', () => {
+  it('lists the sizes from smallest to largest', () => {
+    expect(WorkItemSizeSchema.options).toStrictEqual([
+      'x-small',
+      'small',
+      'medium',
+      'large',
+      'x-large',
+    ]);
+  });
+
+  it.each(['x-small', 'small', 'medium', 'large', 'x-large'])('accepts %s', (size) => {
+    expect(WorkItemSizeSchema.parse(size)).toBe(size);
+  });
+
+  // failure cases
+
+  it.each([
+    ['an unknown size', 'huge'],
+    ['a size in another case', 'Small'],
+    ['a short name', 'xl'],
+    ['an empty string', ''],
+    ['null (an item can lack a size, the size itself cannot)', null],
+    ['a number', 1],
+  ])('rejects %s', (_name, size) => {
+    expect(WorkItemSizeSchema.safeParse(size).success).toBe(false);
   });
 });
 
@@ -210,6 +249,7 @@ describe('WorkItemSchema', () => {
     ['a nominal item', {}],
     ['archivedAt set', { archivedAt: '2026-02-01T00:00:00.000Z' }],
     ['a category', { categoryId: 'category-1' }],
+    ['a size', { size: 'large' }],
     ['drops keys that are not in the schema', { admin: true }, {}],
   ])('accepts %s', (_name, override, overrideExpected = override) => {
     expectAcceptedAs(
@@ -232,6 +272,9 @@ describe('WorkItemSchema', () => {
     ['unknown state', { state: 'unknown' }, 'state'],
     // categoryId
     ['an empty category id', { categoryId: '' }, 'categoryId'],
+    // size
+    ['an unknown size', { size: 'huge' }, 'size'],
+    ['an empty size', { size: '' }, 'size'],
     // position
     ['position too low', { position: -1 }, 'position'],
     ['position not an integer', { position: 1.5 }, 'position'],
@@ -258,6 +301,7 @@ describe('WorkItemSchema', () => {
     ['notes'],
     ['state'],
     ['categoryId'],
+    ['size'],
     ['position'],
     ['createdAt'],
     ['updatedAt'],
@@ -275,12 +319,15 @@ describe('CreateWorkItemInputSchema', () => {
     notes: 'Test Notes',
     state: 'backlog',
     categoryId: null,
+    size: null,
   };
 
   it.each([
     ['nominal', {}, {}],
     ['a category', { categoryId: 'category-1' }],
     ['no category', { categoryId: undefined }, { categoryId: null }],
+    ['a size', { size: 'medium' }],
+    ['no size', { size: undefined }, { size: null }],
     ['notes at the maximum length', { notes: 'a'.repeat(NOTES_MAX_LENGTH) }],
     ['notes with leading and trailing whitespace', { notes: '  Test Notes  ' }],
     ['no notes', { notes: undefined }, { notes: '' }],
@@ -295,11 +342,11 @@ describe('CreateWorkItemInputSchema', () => {
     );
   });
 
-  it('applies defaults when notes and state are omitted', () => {
+  it('applies defaults when notes, state, category and size are omitted', () => {
     expectAcceptedAs(
       CreateWorkItemInputSchema,
       { title: 'x' },
-      { title: 'x', notes: '', state: 'backlog', categoryId: null },
+      { title: 'x', notes: '', state: 'backlog', categoryId: null, size: null },
     );
   });
 
@@ -309,6 +356,7 @@ describe('CreateWorkItemInputSchema', () => {
     ['title non-valid', { title: '   ' }, 'title'],
     ['notes too long', { notes: 'a'.repeat(NOTES_MAX_LENGTH + 1) }, 'notes'],
     ['unknown state', { state: 'unknown' }, 'state'],
+    ['unknown size', { size: 'huge' }, 'size'],
   ])('should reject a create work item input with %s', (_name, override, field) => {
     expectRejectedAt(CreateWorkItemInputSchema, { ...validCreateInput, ...override }, field);
   });
@@ -337,6 +385,9 @@ describe('UpdateWorkItemInputSchema', () => {
     ['notes undefined', { notes: undefined }],
     ['a category', { categoryId: 'category-1' }],
     ['the category taken away', { categoryId: null }],
+    ['a size', { size: 'small' }],
+    ['the size taken away', { size: null }],
+    ['size undefined', { size: undefined }],
     ['drops keys that are not in the schema', { admin: true }, {}],
     ['drops boardNumber that is not in the schema', { boardNumber: 1 }, {}],
   ])('accepts %s', (_name, override, overrideExpected = override) => {
@@ -365,6 +416,7 @@ describe('UpdateWorkItemInputSchema', () => {
     ['id invalid', { id: '' }, 'id'],
     ['title non-valid', { title: 'a'.repeat(TITLE_MAX_LENGTH + 1) }, 'title'],
     ['notes too long', { notes: 'a'.repeat(NOTES_MAX_LENGTH + 1) }, 'notes'],
+    ['unknown size', { size: 'huge' }, 'size'],
   ])('should reject an update work item input with %s', (_name, override, field) => {
     expectRejectedAt(UpdateWorkItemInputSchema, { ...validUpdateInput, ...override }, field);
   });

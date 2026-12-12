@@ -128,6 +128,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
       notes: input.notes,
       state: input.state,
       categoryId: input.categoryId,
+      size: input.size,
       position,
       createdAt: now,
       updatedAt: now,
@@ -144,11 +145,13 @@ export function createWorkItemService(deps: WorkItemDeps) {
     // `??` (not `||`) so that notes sent as '' clear the notes instead of being ignored.
     const title = input.title ?? existing.title;
     const notes = input.notes ?? existing.notes;
-    // Not `??` here: `null` takes the category away, and only "not sent" keeps it.
+    // Not `??` here: `null` takes the category or size away, and only "not sent" keeps it.
     const categoryId = input.categoryId === undefined ? existing.categoryId : input.categoryId;
+    const size = input.size === undefined ? existing.size : input.size;
     // Nothing sent, or nothing different: no write, so `updatedAt` only moves on a real edit.
     const sameCategory = categoryId === existing.categoryId;
-    if (title === existing.title && notes === existing.notes && sameCategory) {
+    const sameSize = size === existing.size;
+    if (title === existing.title && notes === existing.notes && sameCategory && sameSize) {
       return existing;
     }
     if (!sameCategory) {
@@ -160,6 +163,7 @@ export function createWorkItemService(deps: WorkItemDeps) {
       title,
       notes,
       categoryId,
+      size,
       updatedAt: deps.now().toISOString(),
     };
 
