@@ -32,7 +32,7 @@ export const restApi: FastifyPluginAsyncZod<{ services: ContextServices }> = asy
   await app.register(fastifySwagger, {
     openapi: {
       openapi: '3.1.0',
-      info: { title: 'PersonalKanban', version: '1' },
+      info: { title: 'Personal Kanban', version: '1' },
       components: {
         securitySchemes: { session: { type: 'apiKey', in: 'cookie', name: SESSION_COOKIE } },
       },

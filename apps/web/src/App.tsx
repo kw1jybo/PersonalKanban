@@ -8,7 +8,7 @@ export function App() {
     <main
       style={{ fontFamily: 'system-ui', maxWidth: 1200, margin: '2rem auto', padding: '0 1rem' }}
     >
-      <h1>PersonalKanban</h1>
+      <h1 style={{ textAlign: 'center' }}>Personal Kanban</h1>
       <SignInGate />
     </main>
   );
