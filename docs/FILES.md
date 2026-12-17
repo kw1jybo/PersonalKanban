@@ -56,16 +56,17 @@ In each workspace, `src/` holds only app code. Tests, test helpers and the repos
 
 ## docs and scripts
 
-| File                           | Purpose                                                                                 |
-| ------------------------------ | --------------------------------------------------------------------------------------- |
-| `docs/ENVIRONMENT.md`          | Toolchain, dependencies, environment variables and CI actions. Tables are generated     |
-| `docs/dependency-notes.json`   | One-line purpose for each dependency and variable; read by the generator                |
-| `docs/PLAN.md`                 | The kanban board plan: decisions, data objects, API, UI and the order of work           |
-| `docs/FILES.md`                | This file                                                                               |
-| `docs/FLOW.md`                 | How one request travels from the browser through the API, `core` and `shared` and back  |
-| `docs/DEPLOYMENT.md`           | Running it at home: starting, other devices, backups and updates                        |
-| `docs/CSHARP-TO-TYPESCRIPT.md` | A reference mapping C# design habits to their TypeScript equivalents in this project    |
-| `scripts/env-doc.mjs`          | Regenerates `docs/ENVIRONMENT.md` (`pnpm env-doc`) and checks it (`pnpm env-doc:check`) |
+| File                           | Purpose                                                                                   |
+| ------------------------------ | ----------------------------------------------------------------------------------------- |
+| `docs/ENVIRONMENT.md`          | Toolchain, dependencies, environment variables and CI actions. Tables are generated       |
+| `docs/dependency-notes.json`   | One-line purpose for each dependency and variable; read by the generator                  |
+| `docs/PLAN.md`                 | The kanban board plan: decisions, data objects, API, UI and the order of work             |
+| `docs/BILLS.md`                | What to build for the Bills tab: the rules, the due-date maths, the layers and the slices |
+| `docs/FILES.md`                | This file                                                                                 |
+| `docs/FLOW.md`                 | How one request travels from the browser through the API, `core` and `shared` and back    |
+| `docs/DEPLOYMENT.md`           | Running it at home: starting, other devices, backups and updates                          |
+| `docs/CSHARP-TO-TYPESCRIPT.md` | A reference mapping C# design habits to their TypeScript equivalents in this project      |
+| `scripts/env-doc.mjs`          | Regenerates `docs/ENVIRONMENT.md` (`pnpm env-doc`) and checks it (`pnpm env-doc:check`)   |
 
 ## packages/shared
 

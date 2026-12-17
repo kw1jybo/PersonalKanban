@@ -10,6 +10,7 @@ request travels through the code today.
 - A board is fixed columns, one per state. Columns are not user-defined.
 - Items can be moved freely between any states. There are no transition rules.
 - Items can be **archived** (hidden from the board, shown on a separate Archive page) and **deleted**.
+- Bills to be paid are tracked on their own **Bills** page, apart from the board (milestone 8). The app only records what has and has not been paid; it never pays anything.
 
 ## Decisions
 
@@ -327,6 +328,39 @@ searched.
 | 7a    | Create, change and delete categories (issue 29)       |
 | 7b    | Give an item a category, shown as a header (issue 30) |
 | 7c    | Search and filter (issue 31)                          |
+
+### Milestone 8: bills
+
+Issue 38. A Bills tab for keeping track of which bills have been paid, by hand, on a month calendar. The full
+list of what to build, layer by layer, is in [docs/BILLS.md](BILLS.md).
+
+**Decisions:**
+
+| Decision                 | Choice                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| What it does             | Tracks only. It never pays, holds no payment links and no bank or card numbers, and has no autopay flag            |
+| Marking paid             | By hand, and it can be undone. Nothing is ever marked paid for you                                                 |
+| How often a bill repeats | Once, weekly, monthly, quarterly or yearly                                                                         |
+| When a bill is due       | A date (such as the 15th), a week of the month (1st, 2nd, 3rd, 4th or last), or for weekly bills a day of the week |
+| A week of the month      | A calendar row, Sunday to Saturday. The partial first row is the 1st week; `last` is the row with the last day     |
+| A date the month lacks   | The 31st falls on the last day of a shorter month                                                                  |
+| Late                     | From the day after the due date, or after the Saturday of a week bill                                              |
+| Amounts                  | Optional, in whole cents, on the bill and again on each payment                                                    |
+| Each period              | Paid on its own: December can be paid while November is not                                                        |
+| The count on the tab     | Unpaid bills of the current month, late ones included. Earlier months are listed above the calendar, not counted   |
+| Bills and the board      | Separate. Bills are not cards                                                                                      |
+| Today                    | Comes from the browser and is passed in, so `core` never reads the clock for a date and tests set their own        |
+| Deleting a bill          | Proposed: ask first, then remove it with its payments                                                              |
+| Ending a bill            | Proposed: an optional last month it applies, not a pause switch                                                    |
+
+**Slices:**
+
+| Slice | Goal                                                                                |
+| ----- | ----------------------------------------------------------------------------------- |
+| 8a    | The due-date rules: pure functions in `core`, with tests                            |
+| 8b    | Schemas in `shared`, the service and repository in `core`, the SQLite tables        |
+| 8c    | tRPC and REST                                                                       |
+| 8d    | The Bills tab: calendar, forms, marking paid, the earlier-months list and the count |
 
 ## Open questions
 
