@@ -6,10 +6,20 @@ import * as th from './test-fixtures';
 
 // Every procedure of the router, by name, so a new one cannot be left open without failing here.
 const PROCEDURES = Object.keys(appRouter._def.procedures)
-  .filter((path) => path.startsWith('workItem.') || path.startsWith('category.'))
+  .filter(
+    (path) =>
+      path.startsWith('workItem.') || path.startsWith('category.') || path.startsWith('bill.'),
+  )
   .toSorted();
 
-const QUERIES = ['category.list', 'workItem.archived', 'workItem.board'];
+const QUERIES = [
+  'bill.calendar',
+  'bill.earlierUnpaid',
+  'bill.list',
+  'category.list',
+  'workItem.archived',
+  'workItem.board',
+];
 
 describe('board routers - signed out', () => {
   let app: FastifyInstance;
@@ -31,6 +41,14 @@ describe('board routers - signed out', () => {
 
   it('covers every board procedure', () => {
     expect(PROCEDURES).toEqual([
+      'bill.calendar',
+      'bill.create',
+      'bill.delete',
+      'bill.earlierUnpaid',
+      'bill.list',
+      'bill.markPaid',
+      'bill.undoPaid',
+      'bill.update',
       'category.create',
       'category.delete',
       'category.list',
