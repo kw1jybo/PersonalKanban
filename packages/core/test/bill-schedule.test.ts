@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  addMonths,
   daysInMonth,
   dueDatesInMonth,
   isLate,
   monthOf,
-  nextMonth,
   weekdayOfFirst,
 } from '../src/bill-schedule';
 import * as th from './test-fixtures';
@@ -42,17 +42,22 @@ describe('weekdayOfFirst', () => {
   });
 });
 
-describe('monthOf and nextMonth', () => {
+describe('monthOf', () => {
   it('names the month of a date', () => {
     expect(monthOf('2026-12-19')).toBe('2026-12');
   });
+});
 
+describe('addMonths', () => {
   it.each([
-    { month: '2026-03', next: '2026-04' },
-    { month: '2026-09', next: '2026-10' },
-    { month: '2026-12', next: '2027-01' },
-  ])('follows $month with $next', ({ month, next }) => {
-    expect(nextMonth(month)).toBe(next);
+    { month: '2026-03', count: 1, result: '2026-04' },
+    { month: '2026-12', count: 1, result: '2027-01' },
+    { month: '2026-01', count: -1, result: '2025-12' },
+    { month: '2026-06', count: 0, result: '2026-06' },
+    { month: '2026-11', count: 14, result: '2028-01' },
+    { month: '2026-02', count: -14, result: '2024-12' },
+  ])('is $result for $count months from $month', ({ month, count, result }) => {
+    expect(addMonths(month, count)).toBe(result);
   });
 });
 

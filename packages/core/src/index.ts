@@ -46,7 +46,7 @@ export {
   dueDatesInMonth,
   isLate,
   monthOf,
-  nextMonth,
+  addMonths,
   weekdayOfFirst,
   type DueDate,
 } from './bill-schedule';

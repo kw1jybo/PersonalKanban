@@ -1,5 +1,5 @@
 import type { Bill, BillEntry, BillStatus, IsoDate, Month, Payment } from '@personalkanban/shared';
-import { dueDatesInMonth, isLate, nextMonth, type DueDate } from './bill-schedule';
+import { addMonths, dueDatesInMonth, isLate, type DueDate } from './bill-schedule';
 
 /*
  * Which bills are due when, and whether each is paid. Still plain functions: the bills and payments are passed
@@ -65,7 +65,7 @@ export function unpaidEntriesBefore(
 ): BillEntry[] {
   const dueDatesBefore = (bill: Bill): DueDate[] => {
     const dueDates: DueDate[] = [];
-    for (let each = bill.firstMonth; each < month; each = nextMonth(each)) {
+    for (let each = bill.firstMonth; each < month; each = addMonths(each, 1)) {
       dueDates.push(...dueDatesInMonth(bill, each));
     }
     return dueDates;

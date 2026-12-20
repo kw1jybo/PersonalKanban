@@ -51,11 +51,10 @@ export function monthOf(date: IsoDate): Month {
   return date.slice(0, 7);
 }
 
-export function nextMonth(month: Month): Month {
-  const following = monthNumberOf(month) + 1;
-  return following > MONTHS_IN_YEAR
-    ? formatMonth(yearOf(month) + 1, 1)
-    : formatMonth(yearOf(month), following);
+/** The month this many months after `month`, or before it when the number is negative. */
+export function addMonths(month: Month, count: number): Month {
+  const index = yearOf(month) * MONTHS_IN_YEAR + (monthNumberOf(month) - 1) + count;
+  return formatMonth(Math.floor(index / MONTHS_IN_YEAR), (index % MONTHS_IN_YEAR) + 1);
 }
 
 /** How many months from `from` to `to`: negative when `to` is earlier. */

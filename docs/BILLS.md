@@ -1,8 +1,7 @@
 # Bills
 
-What to build for the Bills tab (issue 38, milestone 8 in `docs/PLAN.md`). The rules are decided. The names,
-file layout and slice breakdown below are proposals, written to follow how categories and sizes were built, and they
-can change as we go.
+The Bills tab (issue 38, milestone 8 in `docs/PLAN.md`): what it does, the rules it follows, and where each part
+lives. It is built. The rules were decided first, and this follows how categories and sizes were built.
 
 ## What it is
 
@@ -64,111 +63,137 @@ falls on its day of the week in every week from the start of its first month.
 **Today is passed in.** The functions take `today` as an argument, so a test says what day it is and nothing waits
 on the clock. In the app it comes from the browser.
 
-**Proposed functions in `core`** (no state, no clock, no storage):
+**Functions in `core`** (`bill-schedule.ts` and `bill-calendar.ts`: no state, no clock, no storage):
 
-| Function                        | What it does                                                                     |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `dueDatesInMonth(bill, month)`  | Each time the bill is due in that month: the day it sits on and the period it is |
-| `isLate(dueOn, today)`          | True from the day after `dueOn`                                                  |
-| `daysInMonth`, `weekdayOfFirst` | The small calendar helpers the two above need                                    |
+| Function                                                | What it does                                                                                        |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `dueDatesInMonth(bill, month)`                          | Each time the bill is due in that month: the day it sits on and the period a payment covers         |
+| `isLate(dueOn, today)`                                  | True from the day after `dueOn`                                                                     |
+| `daysInMonth`, `weekdayOfFirst`, `monthOf`, `addMonths` | The small calendar helpers; the web page uses them too, so it draws a month as the server counts it |
+| `entriesInMonth(bills, payments, month, today)`         | Every due date in the month, each paid, late or not yet due, in date order                          |
+| `unpaidEntriesBefore(bills, payments, month, today)`    | Every unpaid due date before the month, oldest first                                                |
 
 ## The data
 
-Proposed shapes, all as zod schemas in `packages/shared/src/schemas/bill.ts` with the types inferred, as for
-categories.
+All zod schemas in `packages/shared/src/schemas/bill.ts`, with the types inferred, as for categories.
 
-| Schema           | Shape                                                                                                                                                                         |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BillIdSchema`   | A branded string, like `CategoryId`                                                                                                                                           |
-| `BillSchema`     | `id`, `name` (trimmed, 1 to 60), `amountCents` (whole number, 0 or more, or `null`), `notes`, `frequency`, `due`, `firstMonth` (`YYYY-MM`), and, if we choose it, `lastMonth` |
-| `BillDueSchema`  | One of `{ kind: 'day', day: 1 to 31 }`, `{ kind: 'week', week: 1, 2, 3, 4 or 'last' }`, `{ kind: 'weekday', weekday: 0 to 6 }`                                                |
-| `PaymentSchema`  | `id`, `billId`, `period`, `paidOn` (date), `amountCents` (or `null`)                                                                                                          |
-| Input and output | Create and update inputs for a bill, `MarkPaidInput`, `UndoPaidInput`, and what the calendar query returns                                                                    |
+| Schema            | Shape                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `BillIdSchema`    | A branded string, like `CategoryId`                                                                                                                                      |
+| `BillSchema`      | `id`, `name` (trimmed, 1 to 60), `amountCents` (whole number, 0 or more, or `null`), `notes`, `frequency`, `due`, `firstMonth` (`YYYY-MM`), `lastMonth` or `null`        |
+| `BillDueSchema`   | One of `{ kind: 'day', day: 1 to 31 }`, `{ kind: 'week', week: 1, 2, 3, 4 or 'last' }`, `{ kind: 'weekday', weekday: 0 to 6 }`                                           |
+| `PaymentSchema`   | `billId`, `period`, `paidOn` (date) and `amountCents` (or `null`): one row for each bill and period                                                                      |
+| `BillEntrySchema` | One time a bill is due: the bill, its `period`, the day it sits on (`dueOn`), a `status` of `paid`, `late` or `upcoming`, and its payment or `null`                      |
+| Inputs            | `CreateBillInput`, `UpdateBillInput` (the whole bill: every field is sent), `BillIdInput`, `MarkPaidInput`, `UndoPaidInput`, and `today` with the month for the calendar |
 
-Rules the schemas should hold, so no page or service has to check them again:
+Rules the schemas hold, so no page or service has to check them again:
 
-- `weekday` goes only with weekly bills, and `day` and `week` never do. A `superRefine` or a union keeps the pair
-  from being wrong.
+- `weekday` goes only with weekly bills, and `day` and `week` never do.
 - `lastMonth`, when there is one, is not before `firstMonth`.
 
 **A payment names the period it covers**, not the exact due date: the month (`YYYY-MM`) for a once, monthly,
 quarterly or yearly bill, and the date (`YYYY-MM-DD`) for a weekly bill. That way changing a bill's day from the
 15th to the 20th does not turn a month that was paid back into an unpaid one.
 
-**Amounts** are whole cents, never a decimal, so there is no rounding to go wrong.
+**Amounts** are whole cents, never a decimal, so there is no rounding to go wrong. The web page reads and writes them
+as dollars and cents, working on the text.
 
 ## Layer by layer
 
-| Package        | New files (proposed)                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `shared`       | `src/schemas/bill.ts`, and its exports in `index.ts`                                                                   |
-| `core`         | `bill-schedule.ts` (the pure rules), `bill-repository.ts`, `in-memory-bill-repository.ts`, `bill-service.ts`           |
-| `core` (tests) | `test/bill-repository.contract-test.ts`, exported from `package.json` as `./bill-repository-contract`                  |
-| `db`           | `migrations/006-create-bills.ts`, `sqlite-bill-repository.ts`, a line in `migrate.ts` and in `database.ts`             |
-| `api`          | `bill-router.ts`, `bill-routes.ts`, wiring in `composition.ts`, `router.ts` and `rest-api.ts`                          |
-| `web`          | `BillsPage.tsx`, `BillCalendar.tsx`, `BillDetails.tsx`, `BillForm.tsx`, and the tab and its count in `SignedInApp.tsx` |
+| Package        | Files                                                                                                                                                   |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `shared`       | `src/schemas/bill.ts`, and its exports in `index.ts`                                                                                                    |
+| `core`         | `bill-schedule.ts`, `bill-calendar.ts` (the pure rules), `bill-repository.ts`, `payment-repository.ts`, their in-memory versions, `bill-service.ts`     |
+| `core` (tests) | `test/bill-repository.contract-test.ts` and `payment-repository.contract-test.ts`, exported from `package.json`                                         |
+| `db`           | `migrations/006-create-bills.ts`, `sqlite-bill-repository.ts`, `sqlite-payment-repository.ts`, a line in `migrate.ts`                                   |
+| `api`          | `bill-router.ts`, `bill-routes.ts`, wiring in `composition.ts`, `router.ts`, `context.ts` and `rest-api.ts`                                             |
+| `web`          | `BillsPage.tsx`, `BillCalendar.tsx`, `BillEntryCard.tsx`, `BillList.tsx`, `BillRow.tsx`, `BillForm.tsx`, and the tab and its count in `SignedInApp.tsx` |
 
-**Service operations.** `createBill`, `updateBill`, `deleteBill`, `markPaid`, `undoPaid`, and two reads: one for a
-month's calendar, with each bill's due dates and whether each is paid, and one for the unpaid bills of earlier
-months. Both reads take `today`.
+**Service operations.** `listBills`, `createBill`, `updateBill`, `deleteBill`, `markPaid`, `undoPaid`, and two reads:
+`getCalendar` for a month, with each bill's due dates and whether each is paid, and `listEarlierUnpaid`. Both reads
+take `today`.
+
+- A payment is refused unless the period is one the bill is due for, so a month a quarterly bill skips, or a date that
+  is not the weekly bill's day, answers 400.
+- Marking a period that is already paid replaces the payment, which is how an amount is corrected.
+- Undoing a period that was not paid does nothing, so a second click does no harm.
+- Replacing a bill keeps its payments. Deleting one removes the bill first and then its payments.
 
 **The write queue.** Marking and undoing are read-then-write, so the bill service shares the one write queue with
 the work item and category services, as the category service does.
 
-**The tables** (`006-create-bills`): `bills`, and `payments` with one row per bill and period. The migration keeps
-its own copy of any list of values, as the earlier migrations do. No foreign keys, matching the others: the
-service removes a bill's payments when it deletes the bill.
+**The tables** (`006-create-bills`): `bills`, with `due` stored as JSON because it is one of three shapes, and
+`payments`, with one row for each bill and period (its primary key). The migration keeps its own copy of any list of
+values, as the earlier migrations do. No foreign keys, matching the others.
 
-**API.** tRPC procedures under `bill.*`, and REST routes under `/api/bills`, with the same zod schemas as the
-bodies. Unknown ids answer 404, and a bad `period` for the bill answers 400.
+**API.** tRPC procedures under `bill.*`, and REST routes, with the same zod schemas as the bodies. Unknown ids answer
+404 and a bad body or period answers 400.
+
+| REST route                               | What it does                                      |
+| ---------------------------------------- | ------------------------------------------------- |
+| `GET /api/bills`                         | The bills, by name                                |
+| `POST /api/bills`                        | Create a bill                                     |
+| `PUT /api/bills/:id`                     | Replace the fields of a bill                      |
+| `DELETE /api/bills/:id`                  | Remove a bill and its payments                    |
+| `GET /api/bills/calendar?month=&today=`  | Every time a bill is due in the month             |
+| `GET /api/bills/earlier-unpaid?today=`   | Unpaid bills from before the month `today` is in  |
+| `PUT /api/bills/:id/payments/:period`    | Mark a period paid (`paidOn` and optional amount) |
+| `DELETE /api/bills/:id/payments/:period` | Undo a payment                                    |
 
 **The page.**
 
-- A month calendar with `‹` and `›` to change month, each bill on its day: `✓` paid, `○` not yet due, `!` late.
-- Clicking a day or an entry opens its details below: name, amount, notes and status, with **Mark paid**, **Undo**
-  and **Edit**.
+- A month calendar with `‹` and `›` to change month, each bill on its day: `✓` paid, `○` not yet due, `!` late. The
+  status is also in words, so it never rests on a symbol or a colour alone.
+- Choosing a day or an entry opens that day's bills below: name, schedule, expected amount, notes and status, with
+  **Mark paid** (an amount can be typed, and the bill's own amount is offered) and **Undo**.
 - Unpaid bills from earlier months in a list above the calendar.
-- An add and edit form, with the first month defaulting to the current one.
-- The tab reads `Bills (n)`, with `n` the unpaid bills of the current month.
+- **Your bills**: every bill, including ones not due this month, with Add, Edit and Delete. Delete asks first.
+- The tab reads `Bills (n)`, with `n` the unpaid bills of the current month, and plain `Bills` when there are none.
 
 ## Slices
 
-Each slice is one pull request, and each leaves the app working.
+Built in order, one commit each. The schemas went into 8a, since the rules need the bill's shape.
 
 ### 8a: the due-date rules
 
-- [ ] `bill-schedule.ts` with `dueDatesInMonth`, `isLate` and the calendar helpers.
-- [ ] Tests that name `today` themselves. At least: the 31st in each short month and in a leap February, the 1st to
-      4th and last weeks in December 2026, August 2026 and February 2027, a month with four rows, a bill whose month
-      is before its `firstMonth`, quarterly, yearly, once, and weekly bills across a month boundary.
-
-A good slice to write by hand, since it is plain functions with no framework.
+- [x] `bill-schedule.ts` with `dueDatesInMonth`, `isLate` and the calendar helpers.
+- [x] Tests that name `today` themselves: the 31st in each short month and in a leap February, the 1st to 4th and last
+      weeks in December 2026, August 2026 and February 2027, a month with four rows, a bill whose month is before its
+      `firstMonth`, quarterly, yearly, once, and weekly bills across a month boundary.
 
 ### 8b: storage
 
-- [ ] The schemas in `shared`, with tests for each rule listed above.
-- [ ] The repository interface, the in-memory repository, the contract test, and the service with its tests (mark,
-      undo, mark twice, delete removes payments, an unknown id).
-- [ ] The `006` migration, the SQLite repository, and a migration test that an existing database keeps its items.
+- [x] The schemas in `shared`, with tests for each rule listed above.
+- [x] The repository interfaces, the in-memory repositories, the contract tests, and the service with its tests (mark,
+      undo, mark twice, delete removes payments, an unknown id, a period the bill is not due for).
+- [x] The `006` migration, the SQLite repositories, and a migration test that an existing database keeps its items.
 
 ### 8c: the API
 
-- [ ] The tRPC router and the REST routes, with tests for a signed-out caller, a bad body, an unknown id, and marking
+- [x] The tRPC router and the REST routes, with tests for a signed-out caller, a bad body, an unknown id, and marking
       a payment on a bill and then undoing it.
 
 ### 8d: the page
 
-- [ ] The tab, the calendar, the details panel, the form and the earlier-months list.
-- [ ] The count on the tab, with a test for what it counts (this month only, paid ones left out, late ones in).
-- [ ] The form parser, tested like the other form parsers.
-- [ ] A look in the browser: change month, add each kind of bill, mark and undo, and check the count.
+- [x] The tab, the calendar, the details, the form, the list of bills and the earlier-months list.
+- [x] The count on the tab, with a test for what it counts (paid ones left out, late ones in), always for the current
+      month.
+- [x] The form parser, tested like the other form parsers.
+- [x] A look in the browser: change month, add a monthly, a weekly and a week-of-the-month bill, mark and undo, and
+      check the count.
 
-## Open points
+## Decided while building
 
-- **Deleting a bill.** Proposed: ask first, then remove the bill and its payments together.
-- **Ending a bill.** Proposed: an optional `lastMonth`, so a finished bill keeps its history and stops appearing.
-  There is no pause switch.
-- **The tab at zero.** Whether it reads `Bills (0)` or just `Bills` when nothing is unpaid this month.
-- **One query or two** for the calendar and the earlier-months list. Two is simpler to test, one saves a request.
+- **Deleting a bill:** asks first, then removes the bill and its payments together.
+- **Ending a bill:** an optional `lastMonth`, so a finished bill keeps its history and stops appearing. There is no
+  pause switch.
+- **The tab at zero:** plain `Bills`, with no `(0)`.
+- **One query or two:** two, one for the viewed month and one for the earlier unpaid. The tab's count reads the
+  current month's calendar, which is the same query when that month is on screen.
+
+## Left for later
+
 - **Recurring tasks** ([issue 32](https://github.com/kw1jybo/PersonalKanban/issues/32)) also needs "when is this
-  next?". The week and date rules in 8a should be written so that issue can reuse them.
+  next?". The week and date rules in `bill-schedule.ts` were written as plain functions so that issue can reuse them.
+- A weekly bill from long ago lists every unpaid week in the earlier-months list. Setting its first month near the
+  date it matters keeps the list short.

@@ -331,8 +331,8 @@ searched.
 
 ### Milestone 8: bills
 
-Issue 38. A Bills tab for keeping track of which bills have been paid, by hand, on a month calendar. The full
-list of what to build, layer by layer, is in [docs/BILLS.md](BILLS.md).
+Issue 38. A Bills tab for keeping track of which bills have been paid, by hand, on a month calendar. Built; what
+is in each layer is in [docs/BILLS.md](BILLS.md).
 
 **Decisions:**
 
@@ -350,8 +350,9 @@ list of what to build, layer by layer, is in [docs/BILLS.md](BILLS.md).
 | The count on the tab     | Unpaid bills of the current month, late ones included. Earlier months are listed above the calendar, not counted   |
 | Bills and the board      | Separate. Bills are not cards                                                                                      |
 | Today                    | Comes from the browser and is passed in, so `core` never reads the clock for a date and tests set their own        |
-| Deleting a bill          | Proposed: ask first, then remove it with its payments                                                              |
-| Ending a bill            | Proposed: an optional last month it applies, not a pause switch                                                    |
+| Deleting a bill          | Asks first, then removes it with its payments                                                                      |
+| Ending a bill            | An optional last month it applies, not a pause switch                                                              |
+| The tab at zero          | Plain `Bills`, with no `(0)`                                                                                       |
 
 **Slices:**
 
