@@ -5,6 +5,7 @@ import * as createAuthTables from './migrations/002-create-auth-tables';
 import * as createCategories from './migrations/003-create-categories';
 import * as addItemCategory from './migrations/004-add-item-category';
 import * as addItemSize from './migrations/005-add-item-size';
+import * as createBills from './migrations/006-create-bills';
 
 // Run in name order, which is why each name starts with a number. Add a migration by adding a file and a line.
 const MIGRATIONS = {
@@ -13,6 +14,7 @@ const MIGRATIONS = {
   '003-create-categories': createCategories,
   '004-add-item-category': addItemCategory,
   '005-add-item-size': addItemSize,
+  '006-create-bills': createBills,
 };
 
 /**

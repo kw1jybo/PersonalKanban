@@ -1,4 +1,5 @@
 import type {
+  BillId,
   CategoryId,
   PasswordHash,
   SessionToken,
@@ -6,7 +7,9 @@ import type {
   UserId,
   WorkItemId,
 } from '@personalkanban/shared';
+import type { BillRepository } from './bill-repository';
 import type { CategoryRepository } from './category-repository';
+import type { PaymentRepository } from './payment-repository';
 import type { SessionRepository } from './session-repository';
 import type { TaskQueue } from './task-queue';
 import type { UserRepository } from './user-repository';
@@ -31,6 +34,14 @@ export interface CategoryDeps {
   workItems: Pick<WorkItemRepository, 'list' | 'saveMany'>;
   newCategoryId: () => CategoryId;
   /** The same queue the work item service has. */
+  writes: TaskQueue;
+}
+
+export interface BillDeps {
+  bills: BillRepository;
+  payments: PaymentRepository;
+  newBillId: () => BillId;
+  /** The same queue the work item and category services have. */
   writes: TaskQueue;
 }
 

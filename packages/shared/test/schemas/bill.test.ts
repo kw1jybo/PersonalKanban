@@ -75,8 +75,16 @@ describe('CreateBillInputSchema', () => {
       path: ['frequency'],
     },
     { name: 'day 0', input: { ...validBill, due: { kind: 'day', day: 0 } }, path: ['due', 'day'] },
-    { name: 'day 32', input: { ...validBill, due: { kind: 'day', day: 32 } }, path: ['due', 'day'] },
-    { name: 'week 5', input: { ...validBill, due: { kind: 'week', week: 5 } }, path: ['due', 'week'] },
+    {
+      name: 'day 32',
+      input: { ...validBill, due: { kind: 'day', day: 32 } },
+      path: ['due', 'day'],
+    },
+    {
+      name: 'week 5',
+      input: { ...validBill, due: { kind: 'week', week: 5 } },
+      path: ['due', 'week'],
+    },
     { name: 'a month 13', input: { ...validBill, firstMonth: '2026-13' }, path: ['firstMonth'] },
     {
       name: 'a month with a day',

@@ -8,7 +8,9 @@
     "./repository-contract": "./test/work-item-repository.contract-test.ts",
     "./category-repository-contract": "./test/category-repository.contract-test.ts",
     "./user-repository-contract": "./test/user-repository.contract-test.ts",
-    "./session-repository-contract": "./test/session-repository.contract-test.ts"
+    "./session-repository-contract": "./test/session-repository.contract-test.ts",
+    "./bill-repository-contract": "./test/bill-repository.contract-test.ts",
+    "./payment-repository-contract": "./test/payment-repository.contract-test.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

@@ -1,8 +1,10 @@
 import {
+  BillIdSchema,
   BillSchema,
   CategoryIdSchema,
   CategorySchema,
   PasswordHashSchema,
+  PaymentSchema,
   SessionTokenSchema,
   TokenHashSchema,
   UserIdSchema,
@@ -11,18 +13,24 @@ import {
   type Bill,
   type Board,
   type Category,
+  type Payment,
   type SetPasswordInput,
   type WorkItem,
   type WorkItemState,
 } from '@personalkanban/shared';
 import { createAuthService, type AuthService } from '../src/auth-service';
+import type { BillRepository } from '../src/bill-repository';
+import { createBillService, type BillService } from '../src/bill-service';
 import type { CategoryRepository } from '../src/category-repository';
 import { createCategoryService, type CategoryService } from '../src/category-service';
 import type { Clock, IdGenerator, PasswordHasher } from '../src/deps';
+import { InMemoryBillRepository } from '../src/in-memory-bill-repository';
 import { InMemoryCategoryRepository } from '../src/in-memory-category-repository';
+import { InMemoryPaymentRepository } from '../src/in-memory-payment-repository';
 import { InMemorySessionRepository } from '../src/in-memory-session-repository';
 import { InMemoryUserRepository } from '../src/in-memory-user-repository';
 import { InMemoryWorkItemRepository } from '../src/in-memory-work-item-repository';
+import type { PaymentRepository } from '../src/payment-repository';
 import type { SessionRepository } from '../src/session-repository';
 import { createTaskQueue } from '../src/task-queue';
 import type { UserRepository } from '../src/user-repository';
@@ -76,6 +84,17 @@ export function makeBill(overrides: Partial<Record<keyof Bill, unknown>> = {}): 
   });
 }
 
+/** A payment of the monthly bill for December 2026, marked on the 10th. */
+export function makePayment(overrides: Partial<Record<keyof Payment, unknown>> = {}): Payment {
+  return PaymentSchema.parse({
+    billId: 'bill-1',
+    period: '2026-12',
+    paidOn: '2026-12-10',
+    amountCents: null,
+    ...overrides,
+  });
+}
+
 export function makeIdGenerator(): IdGenerator {
   let ct = 0;
   return () => {
@@ -94,6 +113,10 @@ export interface TestService {
   categories: CategoryRepository;
   /** On the same queue as `service`, as in the app. Its ids count category-1, category-2... */
   categoryService: CategoryService;
+  bills: BillRepository;
+  payments: PaymentRepository;
+  /** On the same queue as `service`, as in the app. Its ids count bill-1, bill-2... */
+  billService: BillService;
   /** Moves the service's clock, so a test can tell `createdAt` from a later `updatedAt`. */
   setNow: (date: Date) => void;
 }
@@ -121,11 +144,26 @@ export function makeTestService(): TestService {
     },
     writes,
   });
+  const bills = new InMemoryBillRepository();
+  const payments = new InMemoryPaymentRepository();
+  let billCount = 0;
+  const billService = createBillService({
+    bills,
+    payments,
+    newBillId: () => {
+      billCount += 1;
+      return BillIdSchema.parse(`bill-${String(billCount)}`);
+    },
+    writes,
+  });
   return {
     repository,
     service,
     categories,
     categoryService,
+    bills,
+    payments,
+    billService,
     setNow: (date) => {
       current = date;
     },
