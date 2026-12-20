@@ -1,4 +1,5 @@
 import {
+  BillSchema,
   CategoryIdSchema,
   CategorySchema,
   PasswordHashSchema,
@@ -7,6 +8,7 @@ import {
   UserIdSchema,
   WorkItemIdSchema,
   WorkItemNumberSchema,
+  type Bill,
   type Board,
   type Category,
   type SetPasswordInput,
@@ -57,6 +59,21 @@ export function makeWorkItem({ id = 'item-1', ...overrides }: WorkItemOverrides 
 
 export function makeCategory(overrides: Partial<Record<keyof Category, unknown>> = {}): Category {
   return CategorySchema.parse({ id: 'category-1', name: 'Home', colour: 'blue', ...overrides });
+}
+
+/** A monthly bill due on the 15th from January 2026. Overrides are plain values, checked by the parse. */
+export function makeBill(overrides: Partial<Record<keyof Bill, unknown>> = {}): Bill {
+  return BillSchema.parse({
+    id: 'bill-1',
+    name: 'Rent',
+    amountCents: null,
+    notes: '',
+    frequency: 'monthly',
+    due: { kind: 'day', day: 15 },
+    firstMonth: '2026-01',
+    lastMonth: null,
+    ...overrides,
+  });
 }
 
 export function makeIdGenerator(): IdGenerator {
