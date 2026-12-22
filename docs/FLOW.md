@@ -777,6 +777,23 @@ service also counts a size change when it decides whether anything changed, so a
 The column has no `check` on its values, for the same reason as a category colour: SQLite cannot change one
 without rebuilding the table, and `WorkItemSchema` checks every row as it is read.
 
+## Bills
+
+A bill is stored as its rule (how often, and a day, a week of the month or a day of the week), not as a list of
+dates. `dueDatesInMonth` in `core` works out the dates in any month, and a payment is a row for one bill and one
+period (the month, or the date for a weekly bill). So any month can be marked paid, and undone, in any order, and
+changing a bill's day does not unpay a month.
+
+```
+ in the browser   BillsPage --> bill.calendar({ month, today })  --> BillCalendar, BillEntryCard
+                  SignedInApp --> bill.calendar(this month) --> the count on the tab
+ core             bill-service.getCalendar --> entriesInMonth(bills, payments, month, today)
+                  bill-schedule.dueDatesInMonth, isLate
+```
+
+`today` is the browser's date, `YYYY-MM-DD`, sent with each read. The server never asks its own clock, so its time
+zone cannot move a bill to another day, and a test says what day it is.
+
 ## Searching
 
 ```
