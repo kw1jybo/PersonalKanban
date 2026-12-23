@@ -57,6 +57,7 @@ export function makeWorkItem({ id = 'item-1', ...overrides }: WorkItemOverrides 
     state: 'backlog',
     categoryId: null,
     size: null,
+    assignedTo: null,
     position: 0,
     createdAt: FIXED_CLOCK_DATE_STRING,
     updatedAt: FIXED_CLOCK_DATE_STRING,
@@ -262,6 +263,7 @@ export async function fillBoardWithItems(service: WorkItemService): Promise<void
       await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: `Item ${state} ${String(j)}`,
         notes: '',
         state,

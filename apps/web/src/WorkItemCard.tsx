@@ -7,6 +7,7 @@ import {
 } from '@personalkanban/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState } from 'react';
+import { AssigneeBadge } from './AssigneeBadge';
 import { CategoryHeader } from './CategoryHeader';
 import { COLUMN_LABELS } from './column-labels';
 import { EditItemForm } from './EditItemForm';
@@ -90,6 +91,7 @@ export function WorkItemCard({
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                     <small>{name}</small>
                     {item.size !== null && <SizeBadge size={item.size} />}
+                    {item.assignedTo !== null && <AssigneeBadge name={item.assignedTo} />}
                   </span>
                   {canReorder && (
                     // Only this handle starts a drag, so the buttons and the select below keep working.

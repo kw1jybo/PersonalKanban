@@ -1,6 +1,7 @@
 import { WorkItemStateSchema } from '@personalkanban/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
+import { AssigneeInput } from './AssigneeInput';
 import { CategorySelect } from './CategorySelect';
 import { COLUMN_LABELS } from './column-labels';
 import { parseAddItemForm } from './parse-add-item-form';
@@ -15,6 +16,7 @@ export function AddItemForm() {
   const [state, setState] = useState('backlog');
   const [categoryId, setCategoryId] = useState('');
   const [size, setSize] = useState('');
+  const [assignedTo, setAssignedTo] = useState('');
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const createItem = useMutation(
@@ -29,7 +31,7 @@ export function AddItemForm() {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = parseAddItemForm({ title, state, categoryId, size });
+    const result = parseAddItemForm({ title, state, categoryId, size, assignedTo });
     if (!result.success) {
       setFormError(result.message);
       return;
@@ -66,6 +68,7 @@ export function AddItemForm() {
       </select>
       <CategorySelect value={categoryId} onChange={setCategoryId} label="Category" />
       <SizeSelect value={size} onChange={setSize} label="Size" />
+      <AssigneeInput value={assignedTo} onChange={setAssignedTo} label="Assigned to" />
       <button type="submit" disabled={createItem.isPending}>
         Add
       </button>

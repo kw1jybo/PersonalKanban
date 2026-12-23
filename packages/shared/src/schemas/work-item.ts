@@ -22,6 +22,12 @@ export type WorkItemIdInput = z.infer<typeof WorkItemIdInputSchema>;
 export const WorkItemNumberSchema = z.int().min(1).brand<'WorkItemNumber'>();
 export type WorkItemNumber = z.infer<typeof WorkItemNumberSchema>;
 
+export const ASSIGNED_TO_MAX_LENGTH = 50;
+
+/** Who an item is for: a name, as typed. There is one account, so there is no list of people to pick from. */
+export const AssignedToSchema = z.string().trim().min(1).max(ASSIGNED_TO_MAX_LENGTH);
+export type AssignedTo = z.infer<typeof AssignedToSchema>;
+
 export const WorkItemSizeSchema = z.enum(['x-small', 'small', 'medium', 'large', 'x-large']);
 export type WorkItemSize = z.infer<typeof WorkItemSizeSchema>;
 
@@ -57,6 +63,7 @@ export const WorkItemSchema = z.object({
   state: WorkItemStateSchema,
   categoryId: CategoryIdSchema.nullable(),
   size: WorkItemSizeSchema.nullable(),
+  assignedTo: AssignedToSchema.nullable(),
   position: z.int().min(0),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
@@ -70,6 +77,7 @@ export const CreateWorkItemInputSchema = z.object({
   state: WorkItemStateSchema.default('backlog'),
   categoryId: CategoryIdSchema.nullable().default(null),
   size: WorkItemSizeSchema.nullable().default(null),
+  assignedTo: AssignedToSchema.nullable().default(null),
 });
 export type CreateWorkItemInput = z.infer<typeof CreateWorkItemInputSchema>;
 
@@ -81,6 +89,8 @@ export const UpdateWorkItemInputSchema = z.object({
   categoryId: CategoryIdSchema.nullable().optional(),
   /** Left out, the size stays as it is. `null` takes it away. */
   size: WorkItemSizeSchema.nullable().optional(),
+  /** Left out, who it is for stays as it is. `null` takes it away. */
+  assignedTo: AssignedToSchema.nullable().optional(),
 });
 export type UpdateWorkItemInput = z.infer<typeof UpdateWorkItemInputSchema>;
 

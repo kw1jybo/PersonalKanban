@@ -15,6 +15,7 @@ import * as createAuthTables from '../src/migrations/002-create-auth-tables';
 import * as createCategories from '../src/migrations/003-create-categories';
 import * as addItemCategory from '../src/migrations/004-add-item-category';
 import * as addItemSize from '../src/migrations/005-add-item-size';
+import * as createBills from '../src/migrations/006-create-bills';
 import * as th from './test-fixtures';
 
 describe('migrateToLatest', () => {
@@ -72,6 +73,7 @@ describe('migrateToLatest', () => {
           'archived_at',
           'category_id',
           'size',
+          'assigned_to',
         ],
       },
     ]);
@@ -150,6 +152,42 @@ describe('migrateToLatest', () => {
     const payments = await db.selectFrom('payments').selectAll().execute();
     expect(items).toStrictEqual([th.makeWorkItem({ size: 'small' })]);
     expect([bills, payments]).toStrictEqual([[], []]);
+  });
+
+  it('keeps the items stored before there were assignees, unassigned', async () => {
+    const before = new Migrator({
+      db,
+      provider: {
+        getMigrations: () =>
+          Promise.resolve({
+            '001-create-tables': createTables,
+            '002-create-auth-tables': createAuthTables,
+            '003-create-categories': createCategories,
+            '004-add-item-category': addItemCategory,
+            '005-add-item-size': addItemSize,
+            '006-create-bills': createBills,
+          }),
+      },
+    });
+    await before.migrateToLatest();
+    await sql`insert into work_items values
+      ('item-1', 1, 'Write docs', '', 'todo', 0,
+       '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', null, null, 'small')`.execute(db);
+
+    await migrateToLatest(db);
+
+    const items = await db.selectFrom('workItems').selectAll().execute();
+    expect(items).toStrictEqual([th.makeWorkItem({ size: 'small', assignedTo: null })]);
+  });
+
+  it('lets an item be stored with someone it is assigned to', async () => {
+    await migrateToLatest(db);
+    const item: WorkItem = { ...th.makeWorkItem(), assignedTo: 'Sam Rivera' };
+
+    await db.insertInto('workItems').values(item).execute();
+
+    const items = await db.selectFrom('workItems').selectAll().execute();
+    expect(items).toStrictEqual([item]);
   });
 
   it('refuses a second payment for the same bill and period', async () => {

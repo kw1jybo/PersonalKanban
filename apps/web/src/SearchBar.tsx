@@ -25,7 +25,7 @@ export function SearchBar({ values, onChange }: SearchBarProps) {
         onChange={(e) => {
           onChange({ ...values, text: e.target.value });
         }}
-        placeholder="Search titles, notes or PK-12"
+        placeholder="Search titles, notes, people or PK-12"
         aria-label="Search"
         maxLength={SEARCH_TEXT_MAX_LENGTH}
         style={{ width: '16rem' }}

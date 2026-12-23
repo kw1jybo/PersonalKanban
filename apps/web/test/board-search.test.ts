@@ -37,6 +37,7 @@ describe('filterBoard', () => {
       state: 'todo',
       categoryId: null,
       size: null,
+      assignedTo: null,
       position: 0,
       createdAt: '2026-01-01T00:00:00.000Z',
       updatedAt: '2026-01-01T00:00:00.000Z',
@@ -62,5 +63,20 @@ describe('filterBoard', () => {
       blocked: [item('f', 'paint f')],
       done: [item('g', 'paint g')],
     });
+  });
+
+  it('finds an item by who it is assigned to', () => {
+    const sams = WorkItemSchema.parse({ ...item('a', 'paint a'), assignedTo: 'Sam Rivera' });
+    const board: Board = {
+      backlog: [sams, item('b', 'other')],
+      todo: [],
+      in_progress: [],
+      blocked: [],
+      done: [],
+    };
+
+    const filtered = filterBoard(board, { text: 'rivera' });
+
+    expect(filtered.backlog).toStrictEqual([sams]);
   });
 });

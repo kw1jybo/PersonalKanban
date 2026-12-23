@@ -1,6 +1,7 @@
 import { CreateWorkItemInputSchema, type CreateWorkItemInput } from '@personalkanban/shared';
+import { assignedToFrom } from './assigned-to-value';
 import { categoryIdFrom } from './category-select-value';
-import { SIZE_INVALID_MESSAGE, titleMessage } from './form-messages';
+import { ASSIGNED_TO_TOO_LONG_MESSAGE, SIZE_INVALID_MESSAGE, titleMessage } from './form-messages';
 import { sizeFrom } from './size-select-value';
 
 export interface AddItemFormValues {
@@ -10,6 +11,8 @@ export interface AddItemFormValues {
   categoryId: string;
   /** `''` for none, which is what a `<select>` can hold. */
   size: string;
+  /** Empty for no one, which is what a text box can hold. */
+  assignedTo: string;
 }
 
 export type AddItemFormResult =
@@ -23,12 +26,13 @@ export function parseAddItemForm(values: AddItemFormValues): AddItemFormResult {
     ...values,
     categoryId: categoryIdFrom(values.categoryId),
     size: sizeFrom(values.size),
+    assignedTo: assignedToFrom(values.assignedTo),
   });
   if (parsed.success) {
     return { success: true, input: parsed.data };
   }
 
-  // The first problem in the order of the form: title, column, then size.
+  // The first problem in the order of the form: title, column, size, then who it is for.
   const failedAt = (field: string) => parsed.error.issues.find((issue) => issue.path[0] === field);
   const titleIssue = failedAt('title');
   if (titleIssue) {
@@ -37,5 +41,8 @@ export function parseAddItemForm(values: AddItemFormValues): AddItemFormResult {
   if (failedAt('state')) {
     return { success: false, message: STATE_INVALID_MESSAGE };
   }
-  return { success: false, message: SIZE_INVALID_MESSAGE };
+  if (failedAt('size')) {
+    return { success: false, message: SIZE_INVALID_MESSAGE };
+  }
+  return { success: false, message: ASSIGNED_TO_TOO_LONG_MESSAGE };
 }

@@ -18,6 +18,7 @@ describe('WorkItemService', () => {
       const wi1 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 1',
         notes: '',
         state: state,
@@ -25,6 +26,7 @@ describe('WorkItemService', () => {
       const wi2 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 2',
         notes: '',
         state: state,
@@ -32,6 +34,7 @@ describe('WorkItemService', () => {
       const wi3 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 3',
         notes: '',
         state: state,
@@ -46,6 +49,7 @@ describe('WorkItemService', () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
@@ -53,6 +57,7 @@ describe('WorkItemService', () => {
     const wi2 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 2',
       notes: '',
       state: 'in_progress',
@@ -60,6 +65,7 @@ describe('WorkItemService', () => {
     const wi3 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 3',
       notes: '',
       state: 'done',
@@ -67,6 +73,7 @@ describe('WorkItemService', () => {
     const wi4 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 4',
       notes: '',
       state: 'blocked',
@@ -74,6 +81,7 @@ describe('WorkItemService', () => {
     const wi5 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 5',
       notes: '',
       state: 'backlog',
@@ -91,6 +99,7 @@ describe('WorkItemService', () => {
       const wi1 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 1',
         notes: '',
         state: state,
@@ -98,6 +107,7 @@ describe('WorkItemService', () => {
       const wi2 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 2',
         notes: '',
         state: state,
@@ -105,6 +115,7 @@ describe('WorkItemService', () => {
       const wi3 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 3',
         notes: '',
         state: state,
@@ -114,6 +125,7 @@ describe('WorkItemService', () => {
       const wi4 = await service.createWorkItem({
         categoryId: null,
         size: null,
+        assignedTo: null,
         title: 'Item 4',
         notes: '',
         state: state,
@@ -129,6 +141,7 @@ describe('WorkItemService', () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -145,6 +158,7 @@ describe('WorkItemService', () => {
     const created = await service.createWorkItem({
       categoryId: null,
       size,
+      assignedTo: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
@@ -158,6 +172,7 @@ describe('WorkItemService', () => {
     const created = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
@@ -166,10 +181,38 @@ describe('WorkItemService', () => {
     expect(created.size).toBeNull();
   });
 
+  it('keeps who an item is created for', async () => {
+    const created = await service.createWorkItem({
+      categoryId: null,
+      size: null,
+      assignedTo: 'Sam',
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
+
+    expect(created.assignedTo).toBe('Sam');
+    expect(await repository.get(created.id)).toStrictEqual(created);
+  });
+
+  it('starts unassigned when no one is given', async () => {
+    const created = await service.createWorkItem({
+      categoryId: null,
+      size: null,
+      assignedTo: null,
+      title: 'Item 1',
+      notes: '',
+      state: 'todo',
+    });
+
+    expect(created.assignedTo).toBeNull();
+  });
+
   it('two items with the same title get different ids and numbers', async () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -177,6 +220,7 @@ describe('WorkItemService', () => {
     const wi2 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -191,6 +235,7 @@ describe('WorkItemService', () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
@@ -198,6 +243,7 @@ describe('WorkItemService', () => {
     const wi2 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 2',
       notes: '',
       state: 'done',
@@ -205,6 +251,7 @@ describe('WorkItemService', () => {
     const wi3 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 3',
       notes: '',
       state: 'todo',
@@ -218,6 +265,7 @@ describe('WorkItemService', () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: '',
       state: 'todo',
@@ -225,6 +273,7 @@ describe('WorkItemService', () => {
     const wi2 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 2',
       notes: '',
       state: 'todo',
@@ -234,6 +283,7 @@ describe('WorkItemService', () => {
     const wi3 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 3',
       notes: '',
       state: 'todo',
@@ -246,6 +296,7 @@ describe('WorkItemService', () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -257,6 +308,7 @@ describe('WorkItemService', () => {
     const wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',

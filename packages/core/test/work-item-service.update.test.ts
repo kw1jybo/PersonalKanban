@@ -21,6 +21,7 @@ describe('WorkItemService - update', () => {
     wi1 = await service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title: 'Item 1',
       notes: 'testNotes',
       state: 'todo',
@@ -142,6 +143,68 @@ describe('WorkItemService - update', () => {
     expectUpdated(updated, wi1, {});
   });
 
+  // Who it is for alone must not be mistaken for "nothing changed" and skipped.
+  it('sets who the item is for when it is the only change', async () => {
+    const updated = await service.updateWorkItem({ id: wi1.id, assignedTo: 'Sam' });
+
+    expectUpdated(updated, wi1, {
+      assignedTo: 'Sam',
+      updatedAt: th.FIXED_CLOCK_DATE_STRING_ARCHIVED,
+    });
+    expect(await repository.get(wi1.id)).toStrictEqual(updated);
+  });
+
+  it('changes who the item is for', async () => {
+    const assigned = await service.updateWorkItem({ id: wi1.id, assignedTo: 'Sam' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, assignedTo: 'Alex' });
+
+    expectUpdated(updated, assigned, {
+      assignedTo: 'Alex',
+      updatedAt: th.FIXED_CLOCK_DATE_STRING_RESTORED,
+    });
+  });
+
+  it('takes the assignee away when null is sent', async () => {
+    await service.updateWorkItem({ id: wi1.id, assignedTo: 'Sam' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, assignedTo: null });
+
+    expect(updated.assignedTo).toBeNull();
+    expect(updated.updatedAt).toBe(th.FIXED_CLOCK_DATE_STRING_RESTORED);
+    expect(await repository.get(wi1.id)).toStrictEqual(updated);
+  });
+
+  it('keeps the assignee when it is not sent', async () => {
+    const assigned = await service.updateWorkItem({ id: wi1.id, assignedTo: 'Sam' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, title: 'Updated Title' });
+
+    expectUpdated(updated, assigned, {
+      title: 'Updated Title',
+      updatedAt: th.FIXED_CLOCK_DATE_STRING_RESTORED,
+    });
+    expect(updated.assignedTo).toBe('Sam');
+  });
+
+  it('does not update if the same assignee is provided', async () => {
+    const assigned = await service.updateWorkItem({ id: wi1.id, assignedTo: 'Sam' });
+    setNow(th.FIXED_CLOCK_DATE_RESTORED());
+
+    const updated = await service.updateWorkItem({ id: wi1.id, assignedTo: 'Sam' });
+
+    expectUpdated(updated, assigned, {});
+  });
+
+  it('does not update if null is sent for an item that is not assigned', async () => {
+    const updated = await service.updateWorkItem({ id: wi1.id, assignedTo: null });
+
+    expectUpdated(updated, wi1, {});
+  });
+
   it('board reflects updated work item', async () => {
     await service.updateWorkItem({ id: wi1.id, title: 'Updated Title' });
     const board = await service.getBoard();
@@ -166,6 +229,7 @@ describe('WorkItemService - update', () => {
     { name: 'a new title', changes: { title: 'Updated Title' } },
     { name: 'new notes', changes: { notes: 'Updated Notes' } },
     { name: 'a new size', changes: { size: 'large' } },
+    { name: 'a new assignee', changes: { assignedTo: 'Sam' } },
     { name: 'no changes', changes: {} },
   ])('throws ConflictError for $name on an archived item', async ({ changes }) => {
     const archived = await service.archiveWorkItem({ id: wi1.id });
