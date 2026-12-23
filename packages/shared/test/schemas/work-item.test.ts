@@ -1,5 +1,7 @@
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import {
+  ASSIGNED_TO_MAX_LENGTH,
+  AssignedToSchema,
   NOTES_MAX_LENGTH,
   TITLE_MAX_LENGTH,
   WorkItemIdSchema,
@@ -31,6 +33,7 @@ const validWorkItemBase = {
   state: 'backlog',
   categoryId: null,
   size: null,
+  assignedTo: null,
   position: 0,
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
@@ -74,6 +77,12 @@ describe('Schema reuse', () => {
     expect(CreateWorkItemInputSchema.shape.size.unwrap().unwrap()).toBe(WorkItemSizeSchema);
     expect(UpdateWorkItemInputSchema.shape.size.unwrap().unwrap()).toBe(WorkItemSizeSchema);
   });
+
+  it('Ensures assignedTo schemas are reused', () => {
+    expect(WorkItemSchema.shape.assignedTo.unwrap()).toBe(AssignedToSchema);
+    expect(CreateWorkItemInputSchema.shape.assignedTo.unwrap().unwrap()).toBe(AssignedToSchema);
+    expect(UpdateWorkItemInputSchema.shape.assignedTo.unwrap().unwrap()).toBe(AssignedToSchema);
+  });
 });
 
 ////////////////
@@ -116,6 +125,32 @@ describe('WorkItemSizeSchema', () => {
     ['a number', 1],
   ])('rejects %s', (_name, size) => {
     expect(WorkItemSizeSchema.safeParse(size).success).toBe(false);
+  });
+});
+
+////////////////
+
+describe('AssignedToSchema', () => {
+  it.each([
+    ['a name', 'Sam', 'Sam'],
+    ['a name with spaces around it', '  Sam Rivera \n', 'Sam Rivera'],
+    [
+      'a name at the maximum length',
+      'a'.repeat(ASSIGNED_TO_MAX_LENGTH),
+      'a'.repeat(ASSIGNED_TO_MAX_LENGTH),
+    ],
+  ])('accepts %s', (_name, sent, kept) => {
+    expect(AssignedToSchema.parse(sent)).toBe(kept);
+  });
+
+  it.each([
+    ['an empty string', ''],
+    ['a blank string', '   '],
+    ['a name that is too long', 'a'.repeat(ASSIGNED_TO_MAX_LENGTH + 1)],
+    ['null (an item can be unassigned, the name itself cannot be null)', null],
+    ['a number', 1],
+  ])('rejects %s', (_name, sent) => {
+    expect(AssignedToSchema.safeParse(sent).success).toBe(false);
   });
 });
 
@@ -250,6 +285,7 @@ describe('WorkItemSchema', () => {
     ['archivedAt set', { archivedAt: '2026-02-01T00:00:00.000Z' }],
     ['a category', { categoryId: 'category-1' }],
     ['a size', { size: 'large' }],
+    ['an assignee', { assignedTo: 'Sam' }],
     ['drops keys that are not in the schema', { admin: true }, {}],
   ])('accepts %s', (_name, override, overrideExpected = override) => {
     expectAcceptedAs(
@@ -275,6 +311,10 @@ describe('WorkItemSchema', () => {
     // size
     ['an unknown size', { size: 'huge' }, 'size'],
     ['an empty size', { size: '' }, 'size'],
+    // assignedTo
+    ['an empty assignee', { assignedTo: '' }, 'assignedTo'],
+    ['a blank assignee', { assignedTo: '  ' }, 'assignedTo'],
+    ['an assignee too long', { assignedTo: 'a'.repeat(ASSIGNED_TO_MAX_LENGTH + 1) }, 'assignedTo'],
     // position
     ['position too low', { position: -1 }, 'position'],
     ['position not an integer', { position: 1.5 }, 'position'],
@@ -302,6 +342,7 @@ describe('WorkItemSchema', () => {
     ['state'],
     ['categoryId'],
     ['size'],
+    ['assignedTo'],
     ['position'],
     ['createdAt'],
     ['updatedAt'],
@@ -320,6 +361,7 @@ describe('CreateWorkItemInputSchema', () => {
     state: 'backlog',
     categoryId: null,
     size: null,
+    assignedTo: null,
   };
 
   it.each([
@@ -328,6 +370,9 @@ describe('CreateWorkItemInputSchema', () => {
     ['no category', { categoryId: undefined }, { categoryId: null }],
     ['a size', { size: 'medium' }],
     ['no size', { size: undefined }, { size: null }],
+    ['an assignee', { assignedTo: 'Sam' }],
+    ['no assignee', { assignedTo: undefined }, { assignedTo: null }],
+    ['an assignee with spaces around it', { assignedTo: ' Sam ' }, { assignedTo: 'Sam' }],
     ['notes at the maximum length', { notes: 'a'.repeat(NOTES_MAX_LENGTH) }],
     ['notes with leading and trailing whitespace', { notes: '  Test Notes  ' }],
     ['no notes', { notes: undefined }, { notes: '' }],
@@ -342,11 +387,11 @@ describe('CreateWorkItemInputSchema', () => {
     );
   });
 
-  it('applies defaults when notes, state, category and size are omitted', () => {
+  it('applies defaults when notes, state, category, size and assignee are omitted', () => {
     expectAcceptedAs(
       CreateWorkItemInputSchema,
       { title: 'x' },
-      { title: 'x', notes: '', state: 'backlog', categoryId: null, size: null },
+      { title: 'x', notes: '', state: 'backlog', categoryId: null, size: null, assignedTo: null },
     );
   });
 
@@ -357,6 +402,8 @@ describe('CreateWorkItemInputSchema', () => {
     ['notes too long', { notes: 'a'.repeat(NOTES_MAX_LENGTH + 1) }, 'notes'],
     ['unknown state', { state: 'unknown' }, 'state'],
     ['unknown size', { size: 'huge' }, 'size'],
+    ['a blank assignee', { assignedTo: '  ' }, 'assignedTo'],
+    ['an assignee too long', { assignedTo: 'a'.repeat(ASSIGNED_TO_MAX_LENGTH + 1) }, 'assignedTo'],
   ])('should reject a create work item input with %s', (_name, override, field) => {
     expectRejectedAt(CreateWorkItemInputSchema, { ...validCreateInput, ...override }, field);
   });
@@ -388,6 +435,9 @@ describe('UpdateWorkItemInputSchema', () => {
     ['a size', { size: 'small' }],
     ['the size taken away', { size: null }],
     ['size undefined', { size: undefined }],
+    ['an assignee', { assignedTo: 'Sam' }],
+    ['the assignee taken away', { assignedTo: null }],
+    ['assignee undefined', { assignedTo: undefined }],
     ['drops keys that are not in the schema', { admin: true }, {}],
     ['drops boardNumber that is not in the schema', { boardNumber: 1 }, {}],
   ])('accepts %s', (_name, override, overrideExpected = override) => {
@@ -415,7 +465,9 @@ describe('UpdateWorkItemInputSchema', () => {
   it.each([
     ['id invalid', { id: '' }, 'id'],
     ['title non-valid', { title: 'a'.repeat(TITLE_MAX_LENGTH + 1) }, 'title'],
-    ['notes too long', { notes: 'a'.repeat(NOTES_MAX_LENGTH + 1) }, 'notes'],
+    ['unknown size', { size: 'huge' }, 'size'],
+    ['a blank assignee', { assignedTo: '  ' }, 'assignedTo'],
+    ['an assignee too long', { assignedTo: 'a'.repeat(ASSIGNED_TO_MAX_LENGTH + 1) }, 'assignedTo'],
     ['unknown size', { size: 'huge' }, 'size'],
   ])('should reject an update work item input with %s', (_name, override, field) => {
     expectRejectedAt(UpdateWorkItemInputSchema, { ...validUpdateInput, ...override }, field);

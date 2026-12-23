@@ -11,6 +11,7 @@ const item = th.makeWorkItem({
   title: 'Paint the Fence',
   notes: 'Buy two tins of GREEN paint',
   categoryId: HOME,
+  assignedTo: 'Sam Rivera',
 });
 
 describe('matchesSearch', () => {
@@ -25,6 +26,8 @@ describe('matchesSearch', () => {
     { name: 'the item name in lower case', text: 'pk-12', found: true },
     { name: 'the start of the item name', text: 'PK-1', found: false },
     { name: 'a letter of the name prefix only', text: 'k', found: false },
+    { name: 'part of who it is assigned to', text: 'rive', found: true },
+    { name: 'who it is assigned to in other capitals', text: 'SAM', found: true },
     { name: 'words it does not have', text: 'roof', found: false },
   ])('says $found for $name', ({ text, found }) => {
     const result = matchesSearch(item, { text });

@@ -66,6 +66,16 @@ export function describeWorkItemRepository(
       expect(await repository.get(item.id)).toStrictEqual(cleared);
     });
 
+    it('keeps who a saved item is assigned to, and takes it away when it is saved without', async () => {
+      const item = th.makeWorkItem({ assignedTo: 'Sam' });
+      await repository.save(item);
+      expect(await repository.get(item.id)).toStrictEqual(item);
+
+      const cleared = { ...item, assignedTo: null };
+      await repository.save(cleared);
+      expect(await repository.get(item.id)).toStrictEqual(cleared);
+    });
+
     it('returns undefined from get for an unknown id', async () => {
       expect(await repository.get(WorkItemIdSchema.parse('unknown-id'))).toBeUndefined();
     });

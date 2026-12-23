@@ -19,6 +19,7 @@ describe('WorkItemService - resolveId', () => {
     return service.createWorkItem({
       categoryId: null,
       size: null,
+      assignedTo: null,
       title,
       notes: '',
       state: 'todo',

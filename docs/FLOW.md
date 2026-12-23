@@ -777,6 +777,21 @@ service also counts a size change when it decides whether anything changed, so a
 The column has no `check` on its values, for the same reason as a category colour: SQLite cannot change one
 without rebuilding the table, and `WorkItemSchema` checks every row as it is read.
 
+## Assigned to
+
+An item can say who it is for: a name of 1 to 50 characters (`AssignedToSchema` in `shared`, trimmed), or `null` for
+no one. It is free text, because there is one account and so no list of people to pick from. Which names to offer
+comes from the items themselves: `web/src/assignee-names.ts` collects the names already on the board and in the
+archive, and the box offers them in a `<datalist>` so a name is spelt the same on every card. The card and the
+archived row show the name as a small tag, and the search matches it (`matchesSearch` in `core`, so the board and
+the server agree).
+
+It works like `categoryId` and the size in an update: a value sets it, `null` takes it away, and leaving it out keeps
+it. A change to only this value counts as a change, so it is saved and the updated time moves. The text box gives
+`''` for no one, and `assignedToFrom` turns a blank box into `null`.
+
+If other people ever get their own sign-in (issue #41), a name typed as text will have to become a link to a user.
+
 ## Bills
 
 A bill is stored as its rule (how often, and a day, a week of the month or a day of the week), not as a list of

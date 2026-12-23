@@ -1,6 +1,7 @@
 import type { WorkItem } from '@personalkanban/shared';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type SubmitEvent } from 'react';
+import { AssigneeInput } from './AssigneeInput';
 import { CategorySelect } from './CategorySelect';
 import { parseEditItemForm } from './parse-edit-item-form';
 import { SizeSelect } from './SizeSelect';
@@ -20,6 +21,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
   const [notes, setNotes] = useState(item.notes);
   const [categoryId, setCategoryId] = useState<string>(item.categoryId ?? '');
   const [size, setSize] = useState<string>(item.size ?? '');
+  const [assignedTo, setAssignedTo] = useState<string>(item.assignedTo ?? '');
   const [formError, setFormError] = useState<string | undefined>(undefined);
 
   const updateItem = useMutation(
@@ -34,7 +36,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = parseEditItemForm({ title, notes, categoryId, size });
+    const result = parseEditItemForm({ title, notes, categoryId, size, assignedTo });
     if (!result.success) {
       setFormError(result.message);
       return;
@@ -65,6 +67,7 @@ export function EditItemForm({ item, onClose }: EditItemFormProps) {
       />
       <CategorySelect value={categoryId} onChange={setCategoryId} label="Edit category" />
       <SizeSelect value={size} onChange={setSize} label="Edit size" />
+      <AssigneeInput value={assignedTo} onChange={setAssignedTo} label="Edit assigned to" />
       <div style={{ display: 'flex', gap: '0.5rem' }}>
         <button type="submit" disabled={updateItem.isPending}>
           Save

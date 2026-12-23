@@ -21,7 +21,14 @@ describe('WorkItemService - search', () => {
   });
 
   function add(title: string, state: WorkItemState) {
-    return setup.service.createWorkItem({ title, notes: '', state, categoryId: null, size: null });
+    return setup.service.createWorkItem({
+      title,
+      notes: '',
+      state,
+      categoryId: null,
+      size: null,
+      assignedTo: null,
+    });
   }
 
   it.each([
