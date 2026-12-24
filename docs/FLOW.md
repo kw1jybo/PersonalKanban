@@ -792,23 +792,6 @@ it. A change to only this value counts as a change, so it is saved and the updat
 
 If other people ever get their own sign-in (issue #41), a name typed as text will have to become a link to a user.
 
-## Bills
-
-A bill is stored as its rule (how often, and a day, a week of the month or a day of the week), not as a list of
-dates. `dueDatesInMonth` in `core` works out the dates in any month, and a payment is a row for one bill and one
-period (the month, or the date for a weekly bill). So any month can be marked paid, and undone, in any order, and
-changing a bill's day does not unpay a month.
-
-```
- in the browser   BillsPage --> bill.calendar({ month, today })  --> BillCalendar, BillEntryCard
-                  SignedInApp --> bill.calendar(this month) --> the count on the tab
- core             bill-service.getCalendar --> entriesInMonth(bills, payments, month, today)
-                  bill-schedule.dueDatesInMonth, isLate
-```
-
-`today` is the browser's date, `YYYY-MM-DD`, sent with each read. The server never asks its own clock, so its time
-zone cannot move a bill to another day, and a test says what day it is.
-
 ## Searching
 
 ```

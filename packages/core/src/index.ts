@@ -13,7 +13,6 @@ export {
 export { greet } from './hello';
 export {
   type AuthDeps,
-  type BillDeps,
   type CategoryDeps,
   type Clock,
   type IdGenerator,
@@ -36,21 +35,6 @@ export { createTaskQueue, type TaskQueue } from './task-queue';
 export { type CategoryRepository } from './category-repository';
 export { InMemoryCategoryRepository } from './in-memory-category-repository';
 export { createCategoryService, type CategoryService } from './category-service';
-export { type BillRepository } from './bill-repository';
-export { InMemoryBillRepository } from './in-memory-bill-repository';
-export { type PaymentRepository } from './payment-repository';
-export { InMemoryPaymentRepository } from './in-memory-payment-repository';
-export { createBillService, type BillService } from './bill-service';
-export {
-  daysInMonth,
-  dueDatesInMonth,
-  isLate,
-  monthOf,
-  addMonths,
-  weekdayOfFirst,
-  type DueDate,
-} from './bill-schedule';
-export { entriesInMonth, unpaidEntriesBefore } from './bill-calendar';
 export { type WorkItemRepository } from './work-item-repository';
 export { InMemoryWorkItemRepository } from './in-memory-work-item-repository';
 export { applyMove } from './reorder';

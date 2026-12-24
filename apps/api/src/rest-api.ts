@@ -7,7 +7,6 @@ import {
   type FastifyPluginAsyncZod,
 } from 'fastify-type-provider-zod';
 import { authRoutes } from './auth-routes';
-import { billRoutes } from './bill-routes';
 import { categoryRoutes } from './category-routes';
 import { SESSION_COOKIE, type ContextServices } from './fastify-context';
 import { handleRestError } from './rest-errors';
@@ -51,5 +50,4 @@ export const restApi: FastifyPluginAsyncZod<{ services: ContextServices }> = asy
   await app.register(authRoutes, { auth: services.auth });
   await app.register(workItemRoutes, services);
   await app.register(categoryRoutes, services);
-  await app.register(billRoutes, services);
 };

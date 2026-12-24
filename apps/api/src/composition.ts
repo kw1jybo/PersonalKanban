@@ -1,38 +1,28 @@
 import { randomUUID } from 'node:crypto';
 import {
   createAuthService,
-  createBillService,
   createCategoryService,
   createTaskQueue,
   createWorkItemService,
   type AuthService,
-  type BillService,
   type CategoryService,
   type WorkItemService,
 } from '@personalkanban/core';
 import {
   migrateToLatest,
   openDatabase,
-  SqliteBillRepository,
   SqliteCategoryRepository,
-  SqlitePaymentRepository,
   SqliteSessionRepository,
   SqliteUserRepository,
   SqliteWorkItemRepository,
 } from '@personalkanban/db';
-import {
-  BillIdSchema,
-  CategoryIdSchema,
-  UserIdSchema,
-  WorkItemIdSchema,
-} from '@personalkanban/shared';
+import { CategoryIdSchema, UserIdSchema, WorkItemIdSchema } from '@personalkanban/shared';
 import { createScryptPasswordHasher } from './password-hasher';
 import { hashToken, newSessionToken } from './session-tokens';
 
 export interface AppServices {
   workItems: WorkItemService;
   categories: CategoryService;
-  bills: BillService;
   auth: AuthService;
   /** Releases what the services hold open. Call it once, when the server stops. */
   close: () => Promise<void>;
@@ -60,12 +50,6 @@ export async function createAppServices(databaseFile: string): Promise<AppServic
       categories: categoryRepository,
       workItems: workItemRepository,
       newCategoryId: () => CategoryIdSchema.parse(randomUUID()),
-      writes,
-    }),
-    bills: createBillService({
-      bills: new SqliteBillRepository(db),
-      payments: new SqlitePaymentRepository(db),
-      newBillId: () => BillIdSchema.parse(randomUUID()),
       writes,
     }),
     auth: createAuthService({
