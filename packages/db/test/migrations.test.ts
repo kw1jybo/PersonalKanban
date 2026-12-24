@@ -1,5 +1,4 @@
 import {
-  PaymentSchema,
   WorkItemSchema,
   WorkItemSizeSchema,
   WorkItemStateSchema,
@@ -16,6 +15,7 @@ import * as createCategories from '../src/migrations/003-create-categories';
 import * as addItemCategory from '../src/migrations/004-add-item-category';
 import * as addItemSize from '../src/migrations/005-add-item-size';
 import * as createBills from '../src/migrations/006-create-bills';
+import * as addItemAssignedTo from '../src/migrations/007-add-item-assigned-to';
 import * as th from './test-fixtures';
 
 describe('migrateToLatest', () => {
@@ -41,22 +41,8 @@ describe('migrateToLatest', () => {
       columns: table.columns.map((column) => column.name),
     }));
     expect(found).toStrictEqual([
-      {
-        name: 'bills',
-        columns: [
-          'id',
-          'name',
-          'amount_cents',
-          'notes',
-          'frequency',
-          'due',
-          'first_month',
-          'last_month',
-        ],
-      },
       { name: 'board_counter', columns: ['id', 'last_number'] },
       { name: 'categories', columns: ['id', 'name', 'colour'] },
-      { name: 'payments', columns: ['bill_id', 'period', 'paid_on', 'amount_cents'] },
       { name: 'sessions', columns: ['token_hash', 'user_id', 'expires_at'] },
       { name: 'users', columns: ['id', 'username', 'password_hash'] },
       {
@@ -126,34 +112,6 @@ describe('migrateToLatest', () => {
     expect(rows).toStrictEqual([th.makeWorkItem({ categoryId: 'category-1' })]);
   });
 
-  it('keeps the items stored before there were bills, and starts with no bills', async () => {
-    const before = new Migrator({
-      db,
-      provider: {
-        getMigrations: () =>
-          Promise.resolve({
-            '001-create-tables': createTables,
-            '002-create-auth-tables': createAuthTables,
-            '003-create-categories': createCategories,
-            '004-add-item-category': addItemCategory,
-            '005-add-item-size': addItemSize,
-          }),
-      },
-    });
-    await before.migrateToLatest();
-    await sql`insert into work_items values
-      ('item-1', 1, 'Write docs', '', 'todo', 0,
-       '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', null, null, 'small')`.execute(db);
-
-    await migrateToLatest(db);
-
-    const items = await db.selectFrom('workItems').selectAll().execute();
-    const bills = await db.selectFrom('bills').selectAll().execute();
-    const payments = await db.selectFrom('payments').selectAll().execute();
-    expect(items).toStrictEqual([th.makeWorkItem({ size: 'small' })]);
-    expect([bills, payments]).toStrictEqual([[], []]);
-  });
-
   it('keeps the items stored before there were assignees, unassigned', async () => {
     const before = new Migrator({
       db,
@@ -190,19 +148,33 @@ describe('migrateToLatest', () => {
     expect(items).toStrictEqual([item]);
   });
 
-  it('refuses a second payment for the same bill and period', async () => {
-    await migrateToLatest(db);
-    const payment = PaymentSchema.parse({
-      billId: 'bill-1',
-      period: '2026-12',
-      paidOn: '2026-12-10',
-      amountCents: null,
+  it('drops the bills tables of a database that had them, with what they held', async () => {
+    const before = new Migrator({
+      db,
+      provider: {
+        getMigrations: () =>
+          Promise.resolve({
+            '001-create-tables': createTables,
+            '002-create-auth-tables': createAuthTables,
+            '003-create-categories': createCategories,
+            '004-add-item-category': addItemCategory,
+            '005-add-item-size': addItemSize,
+            '006-create-bills': createBills,
+            '007-add-item-assigned-to': addItemAssignedTo,
+          }),
+      },
     });
-    await db.insertInto('payments').values(payment).execute();
+    await before.migrateToLatest();
+    await sql`insert into payments values ('bill-1', '2026-12', '2026-12-10', null)`.execute(db);
+    const item = th.makeWorkItem();
+    await db.insertInto('workItems').values(item).execute();
 
-    const inserting = db.insertInto('payments').values(payment).execute();
+    await migrateToLatest(db);
 
-    await expect(inserting).rejects.toThrow(/UNIQUE constraint failed/);
+    const tables = (await db.introspection.getTables()).map((table) => table.name);
+    expect(tables).not.toContain('bills');
+    expect(tables).not.toContain('payments');
+    expect(await db.selectFrom('workItems').selectAll().execute()).toStrictEqual([item]);
   });
 
   it.each(WorkItemSizeSchema.options)('lets an item be stored as %s', async (size) => {

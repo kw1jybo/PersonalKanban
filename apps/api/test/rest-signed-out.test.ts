@@ -6,7 +6,7 @@ import * as th from './test-fixtures';
 const DescriptionSchema = z.object({
   paths: z.record(z.string(), z.record(z.string(), z.unknown())),
 });
-const MethodSchema = z.enum(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
+const MethodSchema = z.enum(['GET', 'POST', 'PATCH', 'DELETE']);
 
 describe('REST API - signed out', () => {
   let app: FastifyInstance;
@@ -28,8 +28,8 @@ describe('REST API - signed out', () => {
     for (const [path, operations] of Object.entries(paths)) {
       for (const name of Object.keys(operations)) {
         const method = MethodSchema.parse(name.toUpperCase());
-        const url = path.replace('{id}', 'some-id').replace('{period}', '2026-12');
-        const hasBody = method === 'POST' || method === 'PUT' || method === 'PATCH';
+        const url = path.replace('{id}', 'some-id');
+        const hasBody = method === 'POST' || method === 'PATCH';
         const res = await app.inject(hasBody ? { method, url, payload: {} } : { method, url });
         statuses[`${method} ${path}`] = res.statusCode;
       }
@@ -53,14 +53,6 @@ describe('REST API - signed out', () => {
       'POST /api/categories': 401,
       'PATCH /api/categories/{id}': 401,
       'DELETE /api/categories/{id}': 401,
-      'GET /api/bills': 401,
-      'GET /api/bills/calendar': 401,
-      'GET /api/bills/earlier-unpaid': 401,
-      'POST /api/bills': 401,
-      'PUT /api/bills/{id}': 401,
-      'DELETE /api/bills/{id}': 401,
-      'PUT /api/bills/{id}/payments/{period}': 401,
-      'DELETE /api/bills/{id}/payments/{period}': 401,
     });
   });
 

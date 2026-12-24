@@ -1,9 +1,7 @@
 export { backupDatabase } from './backup';
 export { openDatabase } from './database';
-export { SqliteBillRepository } from './sqlite-bill-repository';
-export { SqlitePaymentRepository } from './sqlite-payment-repository';
 export { SqliteCategoryRepository } from './sqlite-category-repository';
-export type { BillRow, Database, Db } from './database';
+export type { Database, Db } from './database';
 export { migrateToLatest } from './migrate';
 export { SqliteSessionRepository } from './sqlite-session-repository';
 export { SqliteUserRepository } from './sqlite-user-repository';
