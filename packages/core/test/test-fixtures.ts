@@ -1,29 +1,19 @@
 import {
   CategoryIdSchema,
   CategorySchema,
-  PasswordHashSchema,
-  SessionTokenSchema,
-  TokenHashSchema,
-  UserIdSchema,
   WorkItemIdSchema,
   WorkItemNumberSchema,
   type Board,
   type Category,
-  type SetPasswordInput,
   type WorkItem,
   type WorkItemState,
 } from '@personalkanban/shared';
-import { createAuthService, type AuthService } from '../src/auth-service';
 import type { CategoryRepository } from '../src/category-repository';
 import { createCategoryService, type CategoryService } from '../src/category-service';
-import type { Clock, IdGenerator, PasswordHasher } from '../src/deps';
+import type { Clock, IdGenerator } from '../src/deps';
 import { InMemoryCategoryRepository } from '../src/in-memory-category-repository';
-import { InMemorySessionRepository } from '../src/in-memory-session-repository';
-import { InMemoryUserRepository } from '../src/in-memory-user-repository';
 import { InMemoryWorkItemRepository } from '../src/in-memory-work-item-repository';
-import type { SessionRepository } from '../src/session-repository';
-import { createTaskQueue } from '../src/task-queue';
-import type { UserRepository } from '../src/user-repository';
+import { createTaskQueue } from '@kw1/tools-ts';
 import type { WorkItemRepository } from '../src/work-item-repository';
 import { createWorkItemService, type WorkItemService } from '../src/work-item-service';
 
@@ -110,74 +100,6 @@ export function makeTestService(): TestService {
     service,
     categories,
     categoryService,
-    setNow: (date) => {
-      current = date;
-    },
-  };
-}
-
-/** A moment this long after `FIXED_CLOCK_DATE`, where the test services' clocks start. */
-export function msAfterStart(milliseconds: number): Date {
-  return new Date(FIXED_CLOCK_DATE().getTime() + milliseconds);
-}
-
-export const TEST_CREDENTIALS: SetPasswordInput = {
-  username: 'ada',
-  password: 'correct horse battery',
-};
-
-/** Quick and readable, unlike a real hasher: the "hash" of `abc` is `hashed:abc`. */
-export function makeFakePasswordHasher(): PasswordHasher {
-  return {
-    hash: (password) => Promise.resolve(PasswordHashSchema.parse(`hashed:${password}`)),
-    verify: (password, hash) => Promise.resolve(hash === `hashed:${password}`),
-  };
-}
-
-export interface TestAuthService {
-  service: AuthService;
-  users: UserRepository;
-  sessions: SessionRepository;
-  passwordHasher: PasswordHasher;
-  /** Moves the service's clock, to reach the end of a pause or of a session. */
-  setNow: (date: Date) => void;
-}
-
-/**
- * A fresh in-memory auth service with no account yet: `await service.setPassword(TEST_CREDENTIALS)` makes one.
- * The clock starts at `FIXED_CLOCK_DATE`, the user is user-1, tokens count token-1, token-2... and the hash of
- * a token is `hash-of-token-1`.
- * Give it another one's storage to stand for a second process on the same database.
- */
-export function makeTestAuthService(
-  storage?: Pick<TestAuthService, 'users' | 'sessions'>,
-): TestAuthService {
-  let current = FIXED_CLOCK_DATE();
-  let userCount = 0;
-  let tokenCount = 0;
-  const users = storage?.users ?? new InMemoryUserRepository();
-  const sessions = storage?.sessions ?? new InMemorySessionRepository();
-  const passwordHasher = makeFakePasswordHasher();
-  const service = createAuthService({
-    users,
-    sessions,
-    passwordHasher,
-    now: () => current,
-    newUserId: () => {
-      userCount += 1;
-      return UserIdSchema.parse(`user-${String(userCount)}`);
-    },
-    newSessionToken: () => {
-      tokenCount += 1;
-      return SessionTokenSchema.parse(`token-${String(tokenCount)}`);
-    },
-    hashToken: (token) => TokenHashSchema.parse(`hash-of-${token}`),
-  });
-  return {
-    service,
-    users,
-    sessions,
-    passwordHasher,
     setNow: (date) => {
       current = date;
     },

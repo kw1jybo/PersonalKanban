@@ -18,11 +18,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
-    "env-doc": "node scripts/env-doc.mjs --write",
-    "env-doc:check": "node scripts/env-doc.mjs --check"
+    "env-doc": "kw1-env-doc --write",
+    "env-doc:check": "kw1-env-doc --check"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@kw1/tools-ts": "github:kw1jybo/Kw1ToolsTs#v0.1.0",
     "eslint": "^10.12.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-react-hooks": "^7.1.1",
@@ -30,5 +31,6 @@
     "prettier": "^3.9.9",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.71.1"
-  }
+  },
+  "prettier": "@kw1/tools-ts/prettier"
 }

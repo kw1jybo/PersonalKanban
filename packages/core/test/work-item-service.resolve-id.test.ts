@@ -1,6 +1,6 @@
 import { WorkItemIdSchema, WorkItemNumberSchema } from '@personalkanban/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { NotFoundError } from '../src/errors';
+import { NotFoundError } from '@kw1/tools-ts';
 import type { WorkItemService } from '../src/work-item-service';
 import * as th from './test-fixtures';
 

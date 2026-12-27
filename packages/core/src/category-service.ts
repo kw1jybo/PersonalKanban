@@ -6,7 +6,7 @@ import type {
   UpdateCategoryInput,
 } from '@personalkanban/shared';
 import type { CategoryDeps } from './deps';
-import { ConflictError, NotFoundError } from './errors';
+import { ConflictError, NotFoundError } from '@kw1/tools-ts';
 
 export function createCategoryService(deps: CategoryDeps) {
   /** Makes an operation wait for the writes before it, as in `createWorkItemService`. */

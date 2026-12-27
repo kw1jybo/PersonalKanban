@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { WorkItemService } from '../src/work-item-service';
-import { ConflictError, NotFoundError } from '../src/errors';
+import { ConflictError, NotFoundError } from '@kw1/tools-ts';
 import * as th from './test-fixtures';
 import { WorkItemIdSchema, type UpdateWorkItemInput, type WorkItem } from '@personalkanban/shared';
 import type { WorkItemRepository } from '../src/work-item-repository';

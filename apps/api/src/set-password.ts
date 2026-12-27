@@ -1,8 +1,7 @@
 // The `pnpm set-password` command: creates the account, or changes its username and password.
 import { createAppServices } from './composition';
 import { databaseFile, loadEnv } from './env';
-import { createPrompter } from './prompter';
-import { runSetPassword } from './set-password-command';
+import { createPrompter, runSetPassword } from '@kw1/tools-ts/server';
 
 const env = loadEnv();
 const file = databaseFile(env.DATABASE_URL);

@@ -9,7 +9,7 @@ import {
 import { authRoutes } from './auth-routes';
 import { categoryRoutes } from './category-routes';
 import { SESSION_COOKIE, type ContextServices } from './fastify-context';
-import { handleRestError } from './rest-errors';
+import { handleRestError } from '@kw1/tools-ts/server';
 import { workItemRoutes } from './work-item-routes';
 
 /**

@@ -30,7 +30,7 @@ import { z } from 'zod';
 import type { Context } from '../src/context';
 import { SESSION_COOKIE } from '../src/fastify-context';
 import { buildServer } from '../src/server';
-import { hashToken } from '../src/session-tokens';
+import { hashToken } from '@kw1/tools-ts/server';
 
 export const FIXED_CLOCK_DATE = () => new Date('2026-01-02T03:04:05.000Z');
 export const FIXED_CLOCK_DATE_STRING = FIXED_CLOCK_DATE().toISOString();
