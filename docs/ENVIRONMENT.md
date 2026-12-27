@@ -30,7 +30,7 @@ image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yam
 
 ## Requirements
 
-<!-- BEGIN GENERATED: scripts/env-doc.mjs -->
+<!-- BEGIN GENERATED: kw1-env-doc -->
 
 ### Toolchain
 
@@ -49,6 +49,7 @@ image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yam
 | `@fastify/swagger` | ^9.9.6 | apps/api | Builds the OpenAPI description of the REST API from its route schemas. |
 | `@fastify/swagger-ui` | ^6.1.5 | apps/api | Serves the page at /api/docs for reading and trying the REST API. |
 | `@hello-pangea/dnd` | ^18.0.1 | apps/web | Drag and drop for the board: cards drag within and between columns, with keyboard and touch support. |
+| `@kw1/tools-ts` | github:kw1jybo/Kw1ToolsTs#v0.1.0 | apps/api, packages/core, packages/db, packages/shared | Shared sign-in, server basics and tooling (the kw1jybo/Kw1ToolsTs repository). |
 | `@tanstack/react-query` | ^5.104.1 | apps/web | Server-state cache for the web app; the tRPC client is built on it. |
 | `@trpc/client` | ^11.19.0 | apps/web | Browser-side tRPC client. |
 | `@trpc/server` | ^11.19.0 | apps/api, apps/web | tRPC router and procedures on the API. The web app uses it for types only. |
@@ -68,6 +69,7 @@ image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yam
 | Package | Range | Used by | Purpose |
 | --- | --- | --- | --- |
 | `@eslint/js` | ^10.0.1 | root | ESLint's recommended base rules. |
+| `@kw1/tools-ts` | github:kw1jybo/Kw1ToolsTs#v0.1.0 | root | Shared sign-in, server basics and tooling (the kw1jybo/Kw1ToolsTs repository). |
 | `@types/better-sqlite3` | ^9.6.0 | packages/db | Type definitions for better-sqlite3. |
 | `@types/node` | ^22.20.5 | apps/api, packages/db | Node.js type definitions for the API and the db package. |
 | `@types/react` | ^19.3.0 | apps/web | React type definitions. |

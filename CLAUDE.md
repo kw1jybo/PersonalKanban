@@ -27,6 +27,9 @@ CI runs typecheck, lint, format:check, env-doc:check and test. Run them all befo
 
 - **`packages/shared` is the single source of truth for types.** Define a zod schema and infer the type
   with `z.infer`. Never hand-write a type that duplicates a schema.
+- **Sign-in, domain errors, server basics and tooling live in `@kw1/tools-ts`** (the public repository
+  `kw1jybo/Kw1ToolsTs`). Change them there, release a new tag, and bump the tag in every `package.json`.
+  The `users` and `sessions` migrations and the pages stay here.
 - **`packages/core` knows nothing about HTTP or tRPC.** Plain TypeScript services and `DomainError`
   subclasses only.
 - **`apps/api` is a thin adapter over `core`.** Map domain errors to transport codes through the

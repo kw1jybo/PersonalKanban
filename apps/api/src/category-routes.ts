@@ -8,7 +8,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireUser } from './auth-routes';
 import type { ContextServices } from './fastify-context';
-import { ApiErrorSchema } from './rest-errors';
+import { ApiErrorSchema } from '@kw1/tools-ts/server';
 
 const CategoryParamsSchema = z.object({ id: CategoryIdSchema });
 

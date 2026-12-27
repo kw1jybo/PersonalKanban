@@ -7,7 +7,7 @@ import {
   type WorkItem,
   type WorkItemState,
 } from '@personalkanban/shared';
-import { ConflictError, NotFoundError } from '../src/errors';
+import { ConflictError, NotFoundError } from '@kw1/tools-ts';
 import type { WorkItemRepository } from '../src/work-item-repository';
 
 interface ArchivedCase {

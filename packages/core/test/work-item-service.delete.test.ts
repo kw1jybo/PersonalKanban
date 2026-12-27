@@ -1,6 +1,6 @@
 import { WorkItemIdSchema, type Board } from '@personalkanban/shared';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ConflictError, NotFoundError } from '../src/errors';
+import { ConflictError, NotFoundError } from '@kw1/tools-ts';
 import type { WorkItemRepository } from '../src/work-item-repository';
 import type { WorkItemService } from '../src/work-item-service';
 import * as th from './test-fixtures';

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { WorkItemService } from '../src/work-item-service';
 import * as th from './test-fixtures';
 import { WorkItemIdSchema, type Board, type WorkItem } from '@personalkanban/shared';
-import { NotFoundError } from '../src/errors';
+import { NotFoundError } from '@kw1/tools-ts';
 import type { WorkItemRepository } from '../src/work-item-repository';
 
 interface ArchiveCase {

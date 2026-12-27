@@ -14,7 +14,7 @@ import {
   WorkItemStateSchema,
 } from '@personalkanban/shared';
 import type { WorkItemDeps } from './deps';
-import { ConflictError, NotFoundError, ValidationError } from './errors';
+import { ConflictError, NotFoundError, ValidationError } from '@kw1/tools-ts';
 import { applyMove, removeFrom } from './reorder';
 import { matchesSearch } from './search';
 

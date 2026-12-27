@@ -1,8 +1,7 @@
 import { greet } from '@personalkanban/core';
 import { GreetInputSchema, GreetOutputSchema } from '@personalkanban/shared';
-import { authRouter } from './auth-router';
 import { categoryRouter } from './category-router';
-import { publicProcedure, router } from './trpc';
+import { authRouter, publicProcedure, router } from './trpc';
 import { workItemRouter } from './work-item-router';
 
 export const appRouter = router({

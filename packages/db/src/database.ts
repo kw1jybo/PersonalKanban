@@ -1,4 +1,5 @@
-import type { Category, Session, User, WorkItem } from '@personalkanban/shared';
+import type { Category, WorkItem } from '@personalkanban/shared';
+import type { AuthDatabase } from '@kw1/tools-ts/sqlite';
 import SQLite from 'better-sqlite3';
 import { CamelCasePlugin, Kysely, SqliteDialect } from 'kysely';
 
@@ -9,14 +10,11 @@ import { CamelCasePlugin, Kysely, SqliteDialect } from 'kysely';
  * and there is no second description to keep in step. The names are camelCase here and snake_case in the
  * database (`boardNumber` is `board_number`); the `CamelCasePlugin` in `openDatabase` converts both ways.
  */
-export interface Database {
+export interface Database extends AuthDatabase {
   workItems: WorkItem;
   categories: Category;
   /** One row, with `id` 1: the last board number handed out. */
   boardCounter: { id: number; lastNumber: number };
-  /** At most one row: the account. */
-  users: User;
-  sessions: Session;
 }
 
 export type Db = Kysely<Database>;

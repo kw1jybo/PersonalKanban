@@ -11,7 +11,7 @@ import type { FastifyPluginCallbackZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { requireUser } from './auth-routes';
 import type { ContextServices } from './fastify-context';
-import { ApiErrorSchema } from './rest-errors';
+import { ApiErrorSchema } from '@kw1/tools-ts/server';
 
 // Which item is meant comes from the address: `PK-12` or the id.
 const ItemParamsSchema = z.object({

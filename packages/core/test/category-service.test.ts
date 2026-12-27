@@ -2,7 +2,7 @@ import { CategoryIdSchema } from '@personalkanban/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CategoryRepository } from '../src/category-repository';
 import type { CategoryService } from '../src/category-service';
-import { ConflictError, NotFoundError } from '../src/errors';
+import { ConflictError, NotFoundError } from '@kw1/tools-ts';
 import * as th from './test-fixtures';
 
 const UNKNOWN = CategoryIdSchema.parse('unknown');

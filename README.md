@@ -19,6 +19,9 @@ the database to the browser, with no hand-written duplicates.
 Workspace packages are consumed as TypeScript source (`exports` points at `src/index.ts`), so there is no
 build step between packages.
 
+Sign-in, domain errors, backup and shutdown, and the lint, compiler and formatting settings come from
+[Kw1ToolsTs](https://github.com/kw1jybo/Kw1ToolsTs), installed from a version tag.
+
 ## Running it
 
 With Docker installed, in the project folder:

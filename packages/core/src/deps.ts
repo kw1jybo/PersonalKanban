@@ -1,18 +1,10 @@
-import type {
-  CategoryId,
-  PasswordHash,
-  SessionToken,
-  TokenHash,
-  UserId,
-  WorkItemId,
-} from '@personalkanban/shared';
+import type { Clock } from '@kw1/tools-ts';
+import type { CategoryId, WorkItemId } from '@personalkanban/shared';
 import type { CategoryRepository } from './category-repository';
-import type { SessionRepository } from './session-repository';
-import type { TaskQueue } from './task-queue';
-import type { UserRepository } from './user-repository';
+import type { TaskQueue } from '@kw1/tools-ts';
 import type { WorkItemRepository } from './work-item-repository';
 
-export type Clock = () => Date;
+export type { Clock } from '@kw1/tools-ts';
 export type IdGenerator = () => WorkItemId;
 
 export interface WorkItemDeps {
@@ -32,23 +24,4 @@ export interface CategoryDeps {
   newCategoryId: () => CategoryId;
   /** The same queue the work item service has. */
   writes: TaskQueue;
-}
-
-/** Slow on purpose, and salted: the same password gives a different hash each time. */
-export interface PasswordHasher {
-  hash(password: string): Promise<PasswordHash>;
-  verify(password: string, hash: PasswordHash): Promise<boolean>;
-}
-
-/** `core` has no `crypto`, so the app supplies everything that needs it. */
-export interface AuthDeps {
-  users: UserRepository;
-  sessions: SessionRepository;
-  passwordHasher: PasswordHasher;
-  now: Clock;
-  newUserId: () => UserId;
-  /** A new secret, long and random enough that it cannot be guessed. */
-  newSessionToken: () => SessionToken;
-  /** The same token always gives the same hash, so a session can be looked up by it. */
-  hashToken: (token: SessionToken) => TokenHash;
 }

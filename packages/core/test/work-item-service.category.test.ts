@@ -1,6 +1,6 @@
 import { CategoryIdSchema, type CategoryId, type WorkItem } from '@personalkanban/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ValidationError } from '../src/errors';
+import { ValidationError } from '@kw1/tools-ts';
 import * as th from './test-fixtures';
 
 const UNKNOWN = CategoryIdSchema.parse('unknown');

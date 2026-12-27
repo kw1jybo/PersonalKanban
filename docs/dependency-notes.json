@@ -32,7 +32,8 @@
     "typescript-eslint": "TypeScript parser and rules for ESLint.",
     "vite": "Dev server and bundler for the web app.",
     "vitest": "Test runner for the API, the web app's plain functions and the packages.",
-    "zod": "Runtime schemas; the TypeScript types are inferred from them."
+    "zod": "Runtime schemas; the TypeScript types are inferred from them.",
+    "@kw1/tools-ts": "Shared sign-in, server basics and tooling (the kw1jybo/Kw1ToolsTs repository)."
   },
   "env": {
     "HOST": "Interface the API binds to.",

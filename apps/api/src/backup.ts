@@ -1,5 +1,5 @@
 // The `pnpm backup` command: copies the database while the server may be running.
-import { runBackup } from './backup-command';
+import { runBackup } from '@kw1/tools-ts/server';
 import { databaseFile, loadEnv } from './env';
 
 const env = loadEnv();

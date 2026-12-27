@@ -1,6 +1,6 @@
 import { databaseFile, loadEnv, webDirectory } from './env';
 import { buildServer } from './server';
-import { closeOnSignal } from './shutdown';
+import { closeOnSignal } from '@kw1/tools-ts/server';
 
 const env = loadEnv();
 const file = databaseFile(env.DATABASE_URL);
