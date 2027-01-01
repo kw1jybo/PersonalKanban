@@ -27,9 +27,71 @@ docker compose exec app npm run set-password
 
 It also prints that `../../.env` was not found. That is expected: the image has no `.env` file.
 
-Open http://localhost:8080 on that machine. From another device, use the machine's name or address in place of
-`localhost`. If Windows blocks other devices, allow incoming connections on port 8080 for private networks in
-Windows Defender Firewall.
+Open http://localhost:8080 on that machine.
+
+## Use it from another device
+
+On the same network, open `http://<server address>:8080`. On Windows, `ipconfig` shows the address as "IPv4
+Address" under your Wi-Fi or Ethernet adapter. `http://<computer name>:8080` may also work, and stays the same when
+the address changes.
+
+### If the page times out on a Windows server
+
+Windows Firewall is the likely cause, because the rules Docker Desktop adds may cover only public networks. Run
+these in PowerShell opened with **Run as administrator**.
+
+1. Check that your home network is marked private:
+
+   ```powershell
+   Get-NetConnectionProfile
+   ```
+
+   If `NetworkCategory` says `Public`, change it, using the `InterfaceAlias` shown. Do this only on a network you
+   trust:
+
+   ```powershell
+   Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
+   ```
+
+2. Let devices on your local network reach the board:
+
+   ```powershell
+   New-NetFirewallRule -DisplayName "PersonalKanban 8080" -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8080 -Profile Private -RemoteAddress LocalSubnet
+   ```
+
+3. Optional: stop other devices on public networks from reaching anything Docker publishes on this machine. A
+   Docker Desktop update may turn these rules back on.
+
+   ```powershell
+   Disable-NetFirewallRule -DisplayName "com.docker.backend.exe"
+   ```
+
+If it still times out, check that both devices are on the same network, and look at the firewall in any antivirus
+software.
+
+### Keep the address the same
+
+Your router can reserve an address for the server, often called a "DHCP reservation" or "static lease". These show
+the router's address (`IPv4DefaultGateway`) and the server's hardware address (`MacAddress`):
+
+```powershell
+Get-NetIPConfiguration
+```
+
+```powershell
+Get-NetAdapter
+```
+
+Open the router's address in a browser, sign in, and add the reservation in its DHCP or LAN settings.
+
+### After changing router or internet provider
+
+- Windows may treat the new network as public, which blocks other devices. Do step 1 above again. The firewall
+  rule itself does not need to be added again.
+- The server's address will probably change. Find the new one with `ipconfig`, and update bookmarks. Browsers ask
+  you to sign in again at a new address.
+- Reserve the address again in the new router.
+- If you use Tailscale (below), its names stay the same.
 
 ## Keeping it running
 
@@ -111,6 +173,7 @@ when it starts.
 | What you see                | What to do                                                               |
 | --------------------------- | ------------------------------------------------------------------------ |
 | The page does not load      | `docker compose ps` shows whether it is running; `docker compose logs`   |
+| Only other devices time out | See [Use it from another device](#use-it-from-another-device)            |
 | Port 8080 is already in use | Change the first number in the port line of `compose.yaml`               |
 | You forgot your password    | `docker compose exec app npm run set-password`, which signs everyone out |
 | Sign-in is paused           | Five wrong passwords from one address pause it for a minute; wait        |
