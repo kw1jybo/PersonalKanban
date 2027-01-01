@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@kw1/tools-ts": "github:kw1jybo/Kw1ToolsTs#v0.1.0",
-    "zod": "^4.6.5"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "vitest": "^5.0.3"

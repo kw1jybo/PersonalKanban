@@ -54,7 +54,7 @@ describes it and lets you try it.
 Run `pnpm set-password` again to change the username or password. Doing so signs out every browser.
 `pnpm backup` saves a copy of the database in a `backups` folder beside it.
 
-Checks (the same ones CI runs): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`.
+Checks (the same ones CI runs): `pnpm typecheck`, `pnpm lint`, `pnpm format:check`, `pnpm test`, `pnpm audit --audit-level high`.
 
 ## Type-design notes
 

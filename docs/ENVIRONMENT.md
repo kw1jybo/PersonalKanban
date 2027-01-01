@@ -55,14 +55,14 @@ image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yam
 | `@trpc/server` | ^11.19.0 | apps/api, apps/web | tRPC router and procedures on the API. The web app uses it for types only. |
 | `@trpc/tanstack-react-query` | ^11.19.0 | apps/web | tRPC integration that exposes procedures as TanStack Query options. |
 | `better-sqlite3` | ^13.2.0 | packages/db | SQLite driver for the db package: a synchronous, native binding with prebuilt binaries. |
-| `fastify` | ^5.12.5 | apps/api | HTTP server for the API. |
+| `fastify` | ^5.12.10 | apps/api | HTTP server for the API. |
 | `fastify-type-provider-zod` | ^7.0.0 | apps/api | Lets REST routes validate, serialize and be typed by zod schemas. |
 | `kysely` | ^0.29.9 | packages/db | Type-safe SQL query builder for the db package; the table types come from the shared work-item schema. |
 | `openapi-types` | ^12.1.3 | apps/api | OpenAPI type definitions that fastify-type-provider-zod requires. |
 | `react` | ^19.3.0 | apps/web | UI library for the web app. |
 | `react-dom` | ^19.3.0 | apps/web | React renderer for the browser. |
 | `tsx` | ^4.23.15 | apps/api | Runs the TypeScript API directly, in a deployment and (with watch mode) in development. |
-| `zod` | ^4.6.5 | apps/api, packages/shared | Runtime schemas; the TypeScript types are inferred from them. |
+| `zod` | ^4.6.7 | apps/api, packages/shared | Runtime schemas; the TypeScript types are inferred from them. |
 
 ### Development dependencies
 
@@ -75,14 +75,14 @@ image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yam
 | `@types/react` | ^19.3.0 | apps/web | React type definitions. |
 | `@types/react-dom` | ^19.3.0 | apps/web | React DOM type definitions. |
 | `@vitejs/plugin-react` | ^6.1.2 | apps/web | React support (JSX transform, fast refresh) for Vite. |
-| `eslint` | ^10.12.0 | root | Linter, run with strict type-checked typescript-eslint rules. |
+| `eslint` | ^10.17.0 | root | Linter, run with strict type-checked typescript-eslint rules. |
 | `eslint-config-prettier` | ^10.1.8 | root | Turns off ESLint rules that conflict with Prettier. |
 | `eslint-plugin-react-hooks` | ^7.1.1 | root | Enforces the rules of hooks in the web app. |
 | `globals` | ^17.13.0 | root | Global-variable sets (node, browser) for ESLint. |
 | `prettier` | ^3.9.9 | root | Code formatter. |
 | `typescript` | ~6.0.3 | root | Compiler used for type checking only (noEmit). Pinned below 6.1 because typescript-eslint does not yet support 7.0. |
-| `typescript-eslint` | ^8.71.1 | root | TypeScript parser and rules for ESLint. |
-| `vite` | ^8.3.3 | apps/web | Dev server and bundler for the web app. |
+| `typescript-eslint` | ^8.79.0 | root | TypeScript parser and rules for ESLint. |
+| `vite` | ^8.4.6 | apps/web | Dev server and bundler for the web app. |
 | `vitest` | ^5.0.3 | apps/api, apps/web, packages/core, packages/db, packages/shared | Test runner for the API, the web app's plain functions and the packages. |
 
 ### Environment variables
@@ -100,6 +100,9 @@ image sets `HOST`, `PORT`, `DATABASE_URL` and `WEB_DIR` itself, and `compose.yam
 
 Runner: `ubuntu-latest`. Node comes from `.nvmrc`; pnpm from `packageManager`.
 
+- `actions/checkout@v7`
+- `pnpm/action-setup@v6`
+- `actions/setup-node@v7`
 - `actions/checkout@v7`
 - `pnpm/action-setup@v6`
 - `actions/setup-node@v7`
