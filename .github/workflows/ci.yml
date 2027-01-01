@@ -25,6 +25,21 @@ jobs:
       - run: pnpm env-doc:check
       - run: pnpm test
 
+  # Its own job, so a new advisory does not hide whether the code still passes.
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Fails on a known vulnerability of high severity or worse, in what ships and in the tools.
+      - run: pnpm audit --audit-level high
+
   image:
     runs-on: ubuntu-latest
     timeout-minutes: 15

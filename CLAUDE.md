@@ -21,7 +21,8 @@ Requires the Node and pnpm versions in `docs/ENVIRONMENT.md`.
 | `pnpm env-doc`       | Regenerate the tables in `docs/ENVIRONMENT.md`               |
 | `pnpm env-doc:check` | Fail if `docs/ENVIRONMENT.md` is stale or undocumented       |
 
-CI runs typecheck, lint, format:check, env-doc:check and test. Run them all before declaring work done.
+CI runs typecheck, lint, format:check, env-doc:check, test and `pnpm audit --audit-level high`. Run them all before
+declaring work done.
 
 ## Architecture rules
 
