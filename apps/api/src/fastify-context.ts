@@ -17,6 +17,13 @@ export function makeCreateContext({ auth, workItems, categories }: ContextServic
   return async (request: CreateFastifyContextOptions): Promise<Context> => {
     const cookie = sessionCookie(request.req, request.res);
     const user = cookie.token === undefined ? undefined : await auth.authenticate(cookie.token);
-    return { user, sessionCookie: cookie, auth, workItems, categories };
+    return {
+      user,
+      sessionCookie: cookie,
+      auth,
+      workItems,
+      categories,
+      clientAddress: request.req.ip,
+    };
   };
 }

@@ -21,10 +21,13 @@ export interface ServerOptions {
   trustProxy?: boolean;
 }
 
+const trustNearestProxy = (_address: string, hop: number): boolean => hop === 0;
+
 export async function buildServer(options: ServerOptions = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: { level: options.logLevel ?? 'info' },
-    trustProxy: options.trustProxy ?? false,
+    // Only the proxy itself, so request.ip is the address it added, not one a caller wrote into X-Forwarded-For.
+    trustProxy: options.trustProxy === true ? trustNearestProxy : false,
   });
 
   let services = options.services;

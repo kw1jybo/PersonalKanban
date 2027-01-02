@@ -589,11 +589,13 @@ hash is no longer the one it checked.
 
 ### Guessing
 
-- After 5 failures in a row, every attempt is refused for a minute, without the password being checked.
+- After 5 failures in a row from one address, every attempt from it is refused for a minute, without the password
+  being checked. Other addresses can still sign in.
 - Each failure after that starts another minute. A success sets the count back to zero.
 - One tRPC batch can carry many attempts, so sign-ins take turns in the same kind of queue as the writes. Each
   failure is counted before the next password is looked at.
-- The count is in memory, so restarting the API clears it. Someone who keeps guessing can delay your own sign-in.
+- The count is in memory, so restarting the API clears it. Behind a trusted proxy, the address is the one that proxy
+  added to `X-Forwarded-For`, not one the caller wrote there.
 - An unknown username gets the same error as a wrong password, and still costs a hash, so neither the reply nor
   its speed tells which names exist.
 

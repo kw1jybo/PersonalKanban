@@ -36,7 +36,7 @@ describe('hostile input', () => {
     // The quick stand-in for sign-in: the real one is tried below, and is slow on purpose.
     const auth = th.makeTestAuth();
     await auth.setPassword(th.TEST_CREDENTIALS);
-    await auth.login(th.TEST_CREDENTIALS);
+    await auth.login(th.TEST_CREDENTIALS, '127.0.0.1');
     app = await buildServer({
       logLevel: 'silent',
       services: { auth, workItems: services.workItems, categories: services.categories },

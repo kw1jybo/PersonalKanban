@@ -22,7 +22,7 @@ describe('createAppServices on a file', () => {
     const filename = join(directory, 'kanban.db');
     const first = await createAppServices(filename);
     await first.auth.setPassword(credentials);
-    const signIn = await first.auth.login(credentials);
+    const signIn = await first.auth.login(credentials, '127.0.0.1');
     await first.close();
 
     const second = await createAppServices(filename);

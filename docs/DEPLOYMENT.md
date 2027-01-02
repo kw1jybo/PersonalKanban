@@ -58,7 +58,8 @@ The address on your home network still works, still unencrypted.
 
 4. Open `https://<machine name>.<tailnet name>.ts.net`.
 
-To allow only this route, and close port 8080 to your home network, change the port line in `compose.yaml` to
+While `TRUST_PROXY` is true, a device that reaches the port directly can fake its address and so get round the sign-in
+pause. To allow only this route, and close port 8080 to your home network, change the port line in `compose.yaml` to
 `'127.0.0.1:8080:3000'`.
 
 Use `tailscale serve`, which is private to your devices, and not Tailscale Funnel, which publishes to the whole
@@ -112,7 +113,7 @@ when it starts.
 | The page does not load      | `docker compose ps` shows whether it is running; `docker compose logs`   |
 | Port 8080 is already in use | Change the first number in the port line of `compose.yaml`               |
 | You forgot your password    | `docker compose exec app npm run set-password`, which signs everyone out |
-| Sign-in is paused           | Five wrong passwords pause sign-in for a minute; wait, then try again    |
+| Sign-in is paused           | Five wrong passwords from one address pause it for a minute; wait        |
 
 `docker compose down` removes the container and keeps the board. `docker compose down --volumes` **deletes the
 board**.
