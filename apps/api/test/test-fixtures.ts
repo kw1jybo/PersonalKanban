@@ -99,6 +99,7 @@ export function makeContext(): Context {
   return {
     user: undefined,
     sessionCookie: { token: undefined, set: () => undefined, clear: () => undefined },
+    clientAddress: '127.0.0.1',
     auth: makeTestAuth(),
     ...makeTestServices(),
   };
@@ -125,7 +126,7 @@ export async function makeTestApp(): Promise<TestApp> {
   let authNow = FIXED_CLOCK_DATE();
   const auth = makeTestAuth(() => authNow);
   await auth.setPassword(TEST_CREDENTIALS);
-  await auth.login(TEST_CREDENTIALS);
+  await auth.login(TEST_CREDENTIALS, '127.0.0.1');
   const { workItems, categories } = makeTestServices(() => current);
   const services = { auth, workItems, categories };
   const app = await buildServer({ logLevel: 'silent', services });
